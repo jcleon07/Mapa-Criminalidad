@@ -1,0 +1,190 @@
+// Mapa con Leaflet y teselas de OpenStreetMap (HU_01), halos de riesgo (HU_03),
+// marcadores de origen y destino (HU_04) y líneas de las rutas (HU_06).
+
+import { intensidad } from './riesgo.js';
+
+const LEAFLET_LOCAL = 'vendor/leaflet/leaflet.js';
+const LEAFLET_CDN = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+const COLOR_CORTA = '#0072b2';
+const COLOR_ALTERNATIVA = '#008f6b';
+
+function cargarScript(src) {
+  return new Promise((resolver, rechazar) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolver;
+    script.onerror = () => rechazar(new Error('No se pudo cargar ' + src));
+    document.head.appendChild(script);
+  });
+}
+
+/** Carga Leaflet de la copia local y, si no está, del CDN. */
+export async function cargarLeaflet() {
+  if (!window.L) {
+    try {
+      await cargarScript(LEAFLET_LOCAL);
+    } catch {
+      await cargarScript(LEAFLET_CDN);
+    }
+  }
+  return window.L;
+}
+
+const aPares = (linea) => {
+  const pares = [];
+  for (let i = 0; i < linea.length; i += 2) pares.push([linea[i], linea[i + 1]]);
+  return pares;
+};
+
+export class Mapa {
+  /**
+   * @param manejadores { alClic(lat, lon), alFijarEnCentro(tipo), alFallarTeselas() }
+   */
+  constructor(L, contenedor, config, manejadores) {
+    const opciones = config.mapa;
+    this.L = L;
+    this.mapa = L.map(contenedor, {
+      center: opciones.centro,
+      zoom: opciones.zoom,
+      minZoom: opciones.zoom_minimo,
+      maxZoom: opciones.zoom_maximo,
+      maxBounds: opciones.limites,
+      maxBoundsViscosity: 0.8,
+      keyboardPanDelta: 120,
+    });
+    this.mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    const teselas = L.tileLayer(opciones.teselas, {
+      maxZoom: opciones.zoom_maximo,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    }).addTo(this.mapa);
+    this.mapa.attributionControl.addAttribution('Catastro Distrital (UAECD)');
+    this.mapa.attributionControl.addAttribution('DIJIN, Policía Nacional');
+    let fallos = 0;
+    teselas.on('tileerror', () => {
+      fallos += 1;
+      if (fallos === 8) manejadores.alFallarTeselas?.();
+    });
+
+    // Orden de las capas: teselas < halos de riesgo < rutas < marcadores.
+    this.mapa.createPane('calor').style.zIndex = 350;
+    this.mapa.getPane('calor').style.pointerEvents = 'none';
+    this.mapa.createPane('rutas').style.zIndex = 450;
+    this.mapa.getPane('rutas').style.pointerEvents = 'none';
+    this.pintorCalor = L.svg({ pane: 'calor', padding: 0.4 });
+    this.pintorRutas = L.svg({ pane: 'rutas', padding: 0.4 });
+    this.capaCalor = L.layerGroup().addTo(this.mapa);
+    this.capaRutas = L.layerGroup().addTo(this.mapa);
+    this.halos = null;
+    this.marcadores = {};
+
+    this.mapa.on('click', (evento) => manejadores.alClic(evento.latlng.lat, evento.latlng.lng));
+    // Alternativa de teclado al clic: O y D fijan el origen y el destino en el centro del mapa.
+    contenedor.addEventListener('keydown', (evento) => {
+      if (evento.target !== contenedor || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+      const tecla = evento.key.toLowerCase();
+      if (tecla === 'o') manejadores.alFijarEnCentro('origen');
+      else if (tecla === 'd') manejadores.alFijarEnCentro('destino');
+      else if (tecla === 'enter') manejadores.alFijarEnCentro(null);
+      else return;
+      evento.preventDefault();
+    });
+  }
+
+  centro() {
+    const centro = this.mapa.getCenter();
+    return { lat: centro.lat, lon: centro.lng };
+  }
+
+  redimensionar() {
+    this.mapa.invalidateSize();
+  }
+
+  /**
+   * Pinta un halo rojo por sector. El halo cubre aproximadamente el área del sector en cualquier
+   * zoom (su radio está en metros) y su intensidad depende solo de R: a más R, más oscuro,
+   * más opaco y un poco más extendido.
+   */
+  actualizarCalor(sectores, riesgo) {
+    const L = this.L;
+    if (!this.halos) {
+      this.halos = sectores.map((sector) => L.circle([sector.y, sector.x], {
+        radius: sector.r, renderer: this.pintorCalor, stroke: false, fill: true,
+        fillColor: 'url(#halo-1)', fillOpacity: 0, interactive: false,
+      }).addTo(this.capaCalor));
+    }
+    sectores.forEach((sector, i) => {
+      const t = intensidad(riesgo.R[i], riesgo.referencia);
+      const halo = this.halos[i];
+      if (t <= 0) {
+        halo.setStyle({ fillOpacity: 0 });
+        return;
+      }
+      const nivel = Math.min(5, 1 + Math.floor(t * 5));
+      halo.setRadius(sector.r * (0.95 + 0.45 * t));
+      halo.setStyle({ fillColor: `url(#halo-${nivel})`, fillOpacity: 0.22 + 0.5 * t });
+    });
+  }
+
+  mostrarCalor(visible) {
+    if (visible) this.capaCalor.addTo(this.mapa);
+    else this.capaCalor.remove();
+  }
+
+  ponerPunto(tipo, lat, lon) {
+    const L = this.L;
+    this.quitarPunto(tipo);
+    const letra = tipo === 'origen' ? 'A' : 'B';
+    this.marcadores[tipo] = L.marker([lat, lon], {
+      icon: L.divIcon({
+        className: 'marcador',
+        html: `<span class="ficha ficha-${tipo}">${letra}</span>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+      }),
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: tipo === 'origen' ? 100 : 200,
+    }).addTo(this.mapa);
+  }
+
+  quitarPunto(tipo) {
+    if (this.marcadores[tipo]) {
+      this.marcadores[tipo].remove();
+      delete this.marcadores[tipo];
+    }
+  }
+
+  /**
+   * Dibuja la ruta más corta (azul, continua) y, si aplica, la alternativa (verde, discontinua).
+   * `libre` son los píxeles que hay que dejar despejados: { izquierda, arriba, derecha, abajo }.
+   */
+  dibujarRutas(corta, alternativa, libre = {}) {
+    const L = this.L;
+    this.capaRutas.clearLayers();
+    const base = { renderer: this.pintorRutas, interactive: false, lineJoin: 'round' };
+    const lineas = [corta, alternativa].filter(Boolean).map((ruta) => aPares(ruta.linea));
+    for (const pares of lineas) {
+      L.polyline(pares, { ...base, color: '#ffffff', weight: 11, opacity: 0.95 }).addTo(this.capaRutas);
+    }
+    L.polyline(lineas[0], { ...base, color: COLOR_CORTA, weight: 7, opacity: 1 }).addTo(this.capaRutas);
+    if (lineas[1]) {
+      L.polyline(lineas[1], { ...base, color: COLOR_ALTERNATIVA, weight: 4.5, opacity: 1, dashArray: '11 8', lineCap: 'butt' }).addTo(this.capaRutas);
+    }
+    this.mapa.fitBounds(L.latLngBounds(lineas.flat()), {
+      paddingTopLeft: [40 + (libre.izquierda || 0), 40 + (libre.arriba || 0)],
+      paddingBottomRight: [40 + (libre.derecha || 0), 40 + (libre.abajo || 0)],
+      maxZoom: 17,
+    });
+  }
+
+  limpiarRutas() {
+    this.capaRutas.clearLayers();
+  }
+
+  /** Marca con una línea punteada el borde de la zona que tiene red de calles cargada. */
+  mostrarCobertura(segmentos) {
+    this.L.polyline(segmentos, {
+      renderer: this.pintorRutas, interactive: false, color: '#16202e', weight: 2, opacity: 0.75, dashArray: '3 7',
+    }).addTo(this.mapa);
+  }
+}

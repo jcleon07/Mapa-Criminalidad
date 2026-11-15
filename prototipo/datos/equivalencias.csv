@@ -1,0 +1,14 @@
+# Tabla de equivalencias (HU_02b): barrios de la base que no cruzan solos con un sector catastral.
+# Se amplía con los nombres de datos/reporte_carga.json que tienen más casos sin cruce.
+# barrio: nombre como aparece en la base, sin el sufijo E-n. localidad: código de 2 cifras o * para cualquiera.
+# codigos_sector: uno o varios SCACODIGO separados por |; si son varios, los casos se reparten según el área.
+barrio;localidad;codigos_sector;motivo
+ABRAHAM LINCON;06;002507;error de escritura de ABRAHAM LINCOLN
+SOCIEGO SUR;18;001404;error de escritura de SOSIEGO SUR
+EL VERBENAL;01;008526;Catastro lo escribe EL VERVENAL
+CIUDAD KENNEDY OCC;08;004508;abreviatura de CIUDAD KENNEDY OCCIDENTAL
+LOS HAYUELOS;09;006320;sector CIUDAD HAYUELOS
+HAYUELOS I ETAPA;09;006320;sector CIUDAD HAYUELOS
+BACHUE;10;005630;sector CIUDAD BACHUE
+CIUDAD SALITRE;09;006313;parte de Ciudad Salitre en Fontibón (sector SALITRE OCCIDENTAL)
+CIUDAD SALITRE II;13;006216|006217;parte de Ciudad Salitre en Teusaquillo (sectores NOR-ORIENTAL y SUR-ORIENTAL)

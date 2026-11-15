@@ -1,0 +1,36 @@
+{
+  "_nota": "Parámetros del glosario del Hito 1. Se cambian aquí, sin tocar el código (HU_08, RNF_09). Tras cambiar franjas o tolerancias hay que volver a ejecutar scripts/construir_datos.py y scripts/cargar_hurtos.py.",
+
+  "alfa": { "bajo": 0.10, "medio": 0.25, "alto": 0.50 },
+  "alfa_por_defecto": "medio",
+  "tope_distancia": 0.40,
+  "distancia_ajuste_m": 100,
+  "velocidad_peatonal_kmh": 5,
+
+  "meta_emparejamiento": 0.70,
+  "franjas": [
+    { "id": "dia", "nombre": "Día", "desde": "06:00", "hasta": "17:59" },
+    { "id": "noche", "nombre": "Noche", "desde": "18:00", "hasta": "05:59" }
+  ],
+  "meses_por_defecto": 12,
+  "zona_horaria": "America/Bogota",
+
+  "percentil_referencia": 95,
+  "tipos_sector_urbano": [0],
+  "tolerancia_limite_m": 12,
+  "largo_maximo_tramo_m": 120,
+  "celda_red_grados": 0.02,
+  "componente_minimo_nodos": 200,
+
+  "limite_solicitudes_por_minuto": 60,
+  "margen_corredor": { "fraccion": 0.35, "minimo_m": 700 },
+
+  "mapa": {
+    "centro": [4.6486, -74.0900],
+    "zoom": 12,
+    "zoom_minimo": 10,
+    "zoom_maximo": 19,
+    "limites": [[4.40, -74.30], [4.90, -73.95]],
+    "teselas": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+  }
+}
