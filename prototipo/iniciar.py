@@ -56,7 +56,7 @@ def main():
         if codigo != 0 and celdas:
             print("\nLa descarga de calles quedó incompleta; se sigue con las zonas ya descargadas.")
 
-    if not (RAIZ / "vendor" / "fuentes" / "figtree-latin-400-normal.woff2").exists() or not (RAIZ / "vendor" / "leaflet").exists():
+    if not (RAIZ / "vendor" / "fuentes" / "golos-text-latin-400-normal.woff2").exists() or not (RAIZ / "vendor" / "leaflet").exists():
         ejecutar("descargar_datos.py", "--sin-osm")   # recursos de la interfaz que falten (no repite lo ya descargado)
 
     indice = DATOS / "red" / "indice.json"

@@ -51,8 +51,8 @@ ARCHIVOS_LEAFLET = [
 ]
 
 # Fuentes (SIL Open Font License 1.1), publicadas por Fontsource en jsDelivr.
-FUENTES = "https://cdn.jsdelivr.net/npm/@fontsource/{paquete}@5.2.10/files/{archivo}"
-ARCHIVOS_FUENTES = [("figtree", f"figtree-latin-{peso}-normal.woff2") for peso in (400, 500, 600, 700)]
+FUENTES = "https://cdn.jsdelivr.net/npm/@fontsource/{paquete}@5.3.0/files/{archivo}"
+ARCHIVOS_FUENTES = [("golos-text", f"golos-text-latin-{peso}-normal.woff2") for peso in (400, 500, 600, 700)]
 
 CELDA = 0.05                      # tamaño de la celda de descarga, en grados
 CENTRO_PILOTO = (4.638, -74.084)  # Universidad Nacional, Teusaquillo
@@ -137,7 +137,7 @@ def descargar_fuentes(forzar):
         if not datos.startswith(b"wOF2"):
             raise ValueError(f"{archivo} no es una fuente WOFF2")
         destino.write_bytes(datos)
-    decir("   Figtree en vendor/fuentes")
+    decir("   Golos Text en vendor/fuentes")
 
 
 # ---------------------------------------------------------------- OpenStreetMap

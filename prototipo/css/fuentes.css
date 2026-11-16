@@ -1,40 +1,40 @@
 /* Fuente de Ruta Segura Bogotá (licencia SIL Open Font License 1.1). Ver DESIGN.md.
-   - Figtree: sans geométrica-humanista, una sola familia para títulos y texto (400, 500, 600, 700).
+   - Golos Text (Paratype): grotesca para interfaces, una sola familia para títulos y texto (400, 500, 600, 700).
    Se carga de la copia local (vendor/fuentes, la descarga scripts/descargar_datos.py) y, si no
    está, del CDN de jsDelivr. Sin ninguna de las dos se usan las fuentes del sistema. */
 
 @font-face {
-  font-family: "Figtree";
+  font-family: "Golos Text";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("../vendor/fuentes/figtree-latin-400-normal.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.2.10/files/figtree-latin-400-normal.woff2") format("woff2");
+  src: url("../vendor/fuentes/golos-text-latin-400-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/golos-text@5.3.0/files/golos-text-latin-400-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Figtree";
+  font-family: "Golos Text";
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("../vendor/fuentes/figtree-latin-500-normal.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.2.10/files/figtree-latin-500-normal.woff2") format("woff2");
+  src: url("../vendor/fuentes/golos-text-latin-500-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/golos-text@5.3.0/files/golos-text-latin-500-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Figtree";
+  font-family: "Golos Text";
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("../vendor/fuentes/figtree-latin-600-normal.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.2.10/files/figtree-latin-600-normal.woff2") format("woff2");
+  src: url("../vendor/fuentes/golos-text-latin-600-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/golos-text@5.3.0/files/golos-text-latin-600-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Figtree";
+  font-family: "Golos Text";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("../vendor/fuentes/figtree-latin-700-normal.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.2.10/files/figtree-latin-700-normal.woff2") format("woff2");
+  src: url("../vendor/fuentes/golos-text-latin-700-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/golos-text@5.3.0/files/golos-text-latin-700-normal.woff2") format("woff2");
 }

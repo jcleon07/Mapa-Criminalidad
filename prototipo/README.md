@@ -58,7 +58,7 @@ Las historias SHOULD y COULD (búsqueda por dirección, ubicación actual, nivel
 
 ## Identidad visual y accesibilidad
 
-El diseño sigue `DESIGN.md` (raíz del repositorio): fondo blanco, un solo acento naranja con significado y líneas de 1 px en lugar de cajas. `ACCESIBILIDAD.md` trae la revisión WCAG 2.2 AA y la evaluación con las 10 heurísticas de Nielsen.
+El diseño sigue `DESIGN.md` (raíz del repositorio): fondo crema, un solo acento terracota con significado, tipografía Golos Text, bordes redondeados y un panel lateral que se puede ocultar. `ACCESIBILIDAD.md` trae la revisión WCAG 2.2 AA y la evaluación con las 10 heurísticas de Nielsen.
 
 ## Estructura
 

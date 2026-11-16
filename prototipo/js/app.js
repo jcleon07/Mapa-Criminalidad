@@ -73,7 +73,7 @@ function mensaje(titular, accion) {
     caja.textContent = '';
     return;
   }
-  caja.innerHTML = `<strong>${escapar(titular)}</strong>${escapar(accion)}`;
+  caja.innerHTML = `<p><strong>${escapar(titular)}</strong>${escapar(accion)}</p>`;
   caja.hidden = false;
   abrirPanel(true);
 }
@@ -455,9 +455,9 @@ function tarjeta(clase, nombre, ruta, extra = '') {
     <article class="tarjeta tarjeta-${clase}">
       <h3><span class="muestra muestra-${clase}" aria-hidden="true"></span>${nombre}</h3>
       <dl class="cifras">
+        <div class="cifra-principal"><dt>Exposición</dt><dd>${numero.format(Math.round(ruta.riesgo))}</dd></div>
         <div><dt>Distancia</dt><dd>${metros(ruta.distancia)}</dd></div>
         <div><dt>Tiempo</dt><dd>${minutos(minutosDeCaminata(ruta.distancia, kmh))}</dd></div>
-        <div><dt>Exposición</dt><dd>${numero.format(Math.round(ruta.riesgo))}</dd></div>
       </dl>
       ${extra}
       <p class="detalle">Riesgo medio del recorrido: ${riesgoEnPalabras(medio)}.</p>
@@ -466,7 +466,7 @@ function tarjeta(clase, nombre, ruta, extra = '') {
 
 function aviso(titular, texto, favorable = false) {
   const trazo = favorable ? '<path d="M8 12.5l2.7 2.7L16 9.5"/>' : '<path d="M12 7.5v5.5M12 16.5v.01"/>';
-  return `<div class="aviso${favorable ? ' favorable' : ''}"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/>${trazo}</svg>
+  return `<div class="aviso${favorable ? ' favorable' : ''}"><span class="circulo" aria-hidden="true"><svg class="icono" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/>${trazo}</svg></span>
     <p><strong>${escapar(titular)}</strong> ${escapar(texto)}</p></div>`;
 }
 

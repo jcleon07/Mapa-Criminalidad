@@ -4,25 +4,26 @@
    - Un solo acento con significado: terracota suave (#E07A4F) para lo importante o nuevo
      (ruta de menor exposición, acción principal, selección). Como relleno lleva texto carbón
      encima; como texto, ícono o foco se usa #A4502C. Gris cálido para lo secundario.
-   - Bordes redondeados en una sola escala (8 / 12 / 20 px). Sombra solo en lo que flota sobre
-     el mapa (leyenda, avisos, botón de mostrar panel, diálogo). Sin degradados de adorno.
+   - Bordes redondeados en una sola escala (8 / 10 / 12 / 20 px). Sombra solo en lo que flota sobre
+     el mapa. Íconos de aviso dentro de un círculo de acento suave.
    - Accesibilidad (WCAG 2.2 AA): texto de 14 px o más y contraste de 4,5:1 o más, bordes de
      controles de 3:1 o más donde son la única pista, foco siempre visible, objetivos de 44 px. */
 
 :root {
   --fondo: #FAF7F2;
   --superficie: #FFFFFF;
-  --hundido: #F2EDE5;          /* fondo de controles agrupados y hover */
+  --hundido: #F2EDE5;          /* grupos, hover y aviso de limitaciones (tenue 4,8:1) */
   --texto: #2B2A27;            /* 13,4:1 sobre crema */
-  --tenue: #6B675F;            /* texto de apoyo: 5,2:1 sobre crema, 5,6:1 sobre blanco */
+  --tenue: #6B675F;            /* texto de apoyo y rótulos: 5,3:1 sobre crema, 5,6:1 sobre blanco */
   --borde: #CFC7BA;            /* contorno suave de botones (los identifica su texto, no el borde) */
-  --borde-fuerte: #8C857A;     /* contorno en hover y donde el borde es la única pista (3,5:1) */
+  --borde-fuerte: #8C857A;     /* contorno en hover y donde el borde es la única pista (3,65:1) */
   --divisor: #E8E2D8;
-  --acento: #E07A4F;           /* relleno con texto carbón: 4,8:1 */
+  --acento: #E07A4F;           /* relleno con texto carbón: 4,8:1. Nunca como texto */
   --acento-hover: #E68C65;
-  --acento-texto: #A4502C;     /* texto, íconos y foco: 5,2:1 sobre crema */
-  --acento-suave: #FBE6DA;     /* fondo de selección */
+  --acento-texto: #A4502C;     /* texto, íconos y foco: 5,2:1 sobre crema, 4,6:1 sobre acento-suave */
+  --acento-suave: #FBE6DA;     /* selección, etiquetas y círculo de los íconos */
   --favorable-suave: #EAEFE6;
+  --favorable-texto: #4E6B45;
   --ruta-corta: #8C857A;
   --ruta-alternativa: #E07A4F;
   --calor-1: #F6B44A;
@@ -42,8 +43,8 @@
   --t: 160ms cubic-bezier(.2, .7, .2, 1);
   --ancho-panel: 400px;
 
-  /* Una sola familia (Figtree, OFL) con varios pesos: títulos 600–700, texto 400. */
-  --letra: "Figtree", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  /* Una sola familia (Golos Text, OFL) con varios pesos: títulos 600–700, texto 400. */
+  --letra: "Golos Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 
   font-family: var(--letra);
   color: var(--texto);
@@ -59,9 +60,20 @@ button, summary { cursor: pointer; }
 [hidden] { display: none !important; }
 .solo-angosto, .texto-corto { display: none; }
 a { color: var(--acento-texto); text-underline-offset: 3px; }
+::selection { background: var(--acento-suave); color: var(--texto); }
+input, select, textarea { caret-color: var(--acento-texto); accent-color: var(--acento-texto); }
 strong, b { font-weight: 600; }
 
+/* Rótulos (DESIGN.md, estilo Behance): mayúsculas espaciadas solo para nombrar un dato o un grupo. */
+legend, .cifras dt, .leyenda-titulo > span:first-child {
+  font-size: .875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue);
+}
+
 /* Íconos de línea: mismo trazo en toda la interfaz. */
+.circulo {
+  flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--acento-suave); color: var(--acento-texto);
+}
 .icono {
   flex: none; width: 18px; height: 18px;
   fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
@@ -133,7 +145,8 @@ strong, b { font-weight: 600; }
   margin: 0 24px 12px; padding: 8px 14px; border-radius: var(--r-md);
   background: var(--hundido); color: var(--tenue); font-size: .9375rem; line-height: 1.4;
 }
-.limitaciones .icono { color: var(--acento-texto); }
+.limitaciones .circulo { width: 28px; height: 28px; }
+.limitaciones .circulo .icono { width: 16px; height: 16px; }
 .limitaciones strong { color: var(--texto); }
 
 .panel {
@@ -221,6 +234,7 @@ kbd {
 .punto-nombre { font-weight: 600; }
 .punto[aria-pressed="true"] .punto-nombre::after { content: " · se fija con el próximo toque"; font-weight: 400; font-size: .9375rem; color: var(--acento-texto); }
 .punto-estado { font-size: .9375rem; color: var(--tenue); }
+.punto[aria-pressed="true"] .punto-estado { color: var(--texto); }
 
 /* Fichas A y B: se distinguen por la forma (círculo y cuadrado redondeado), no solo por el color. */
 .ficha {
@@ -234,17 +248,13 @@ kbd {
 
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
-/* Mensajes: caja suave con ícono, sin contornos duros. */
-.mensaje, .aviso {
-  display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--r-md);
-  background: var(--acento-suave); font-size: .9375rem; color: var(--texto);
-}
-.mensaje { margin-top: 14px; }
+/* Mensajes y avisos (Figma): ícono en círculo de acento suave y texto, sin caja alrededor. */
+.mensaje, .aviso { display: flex; align-items: flex-start; gap: 12px; font-size: .9375rem; color: var(--texto); }
+.mensaje > :last-child, .aviso > :last-child { padding-top: 5px; }
+.mensaje { margin-top: 16px; }
 .mensaje::before {
-  content: ""; flex: none; width: 18px; height: 18px; margin-top: 2px;
-  background: var(--acento-texto);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: ""; flex: none; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--acento-suave) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A4502C' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E") center / 18px no-repeat;
 }
 .mensaje strong { display: block; }
 
@@ -261,10 +271,14 @@ kbd {
   font-weight: 700; font-size: 1.125rem; margin-bottom: 12px;
 }
 .tarjeta-alternativa h3 { color: var(--acento-texto); }
-.cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+/* La exposición es la cifra protagonista; distancia y tiempo la acompañan debajo. */
+.cifras { display: grid; grid-template-columns: repeat(2, max-content); gap: 10px 32px; margin: 0; }
 .cifras div { min-width: 0; }
-.cifras dt { font-size: .875rem; color: var(--tenue); }
-.cifras dd { margin: 0; font-weight: 600; font-size: 1.625rem; line-height: 1.1; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cifras dt { margin-bottom: 2px; }
+.cifras dd { margin: 0; font-weight: 600; font-size: 1.0625rem; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cifras .cifra-principal { grid-column: 1 / -1; }
+.cifras .cifra-principal dd { font-weight: 700; font-size: 2.5rem; line-height: 1.05; letter-spacing: -.02em; }
+.tarjeta-alternativa .cifra-principal dd { color: var(--acento-texto); }
 .detalle { margin-top: 10px; font-size: .9375rem; color: var(--tenue); }
 .ventajas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .ventaja {
@@ -272,10 +286,8 @@ kbd {
   font-size: .875rem; font-weight: 600; color: var(--acento-texto);
 }
 .ventaja.costo { background: var(--hundido); color: var(--tenue); }
-.aviso { margin: 0 0 12px; }
-.aviso .icono { margin-top: 2px; color: var(--acento-texto); }
-.aviso.favorable { background: var(--favorable-suave); }
-.aviso.favorable .icono { color: #4E6B45; }
+.aviso { margin: 0 0 14px; }
+.aviso.favorable .circulo { background: var(--favorable-suave); color: var(--favorable-texto); }
 .calculo { margin-top: 12px; font-size: .875rem; color: var(--tenue); }
 
 /* Muestras de línea: igual que en el mapa (halo blanco, extremos redondeados). */
@@ -290,7 +302,7 @@ kbd {
 
 .periodo { display: grid; gap: 10px; margin-top: 12px; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-legend { padding: 0; font-weight: 600; font-size: .9375rem; margin-bottom: 6px; }
+legend { padding: 0; margin-bottom: 6px; }
 .periodo fieldset { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
 .periodo legend { grid-column: 1 / -1; }
 select {
@@ -321,7 +333,7 @@ select:hover { border-color: var(--texto); }
 .total { margin-top: 18px; font-size: .9375rem; color: var(--tenue); }
 .cifra-grande {
   display: block; margin-bottom: 4px; color: var(--texto);
-  font-weight: 700; font-size: 3rem; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  font-weight: 700; font-size: 2.5rem; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
 }
 
 .interruptor { position: relative; display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px; }
@@ -374,17 +386,19 @@ select:hover { border-color: var(--texto); }
 .leyenda {
   position: absolute; left: 12px; bottom: 30px; z-index: 600; width: 256px;
   background: var(--superficie); border-radius: var(--r-md); box-shadow: var(--sombra); font-size: .9375rem;
+  /* Nunca más alta que el mapa ni encima de la atribución: el cuerpo se desplaza si no cabe. */
+  display: flex; flex-direction: column; max-height: calc(100% - 42px);
 }
 .leyenda-titulo {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
   background: none; border: 0; padding: 8px 14px; min-height: 44px; border-radius: var(--r-md);
-  font-weight: 600; font-size: .9375rem;
+  font-size: .9375rem;
 }
 .leyenda-titulo:hover { background: var(--hundido); }
 .leyenda-titulo .icono { transition: transform var(--t); }
 .leyenda-titulo[aria-expanded="false"] .icono { transform: rotate(180deg); }
 .leyenda:has(.leyenda-titulo[aria-expanded="false"]) { width: auto; }
-.leyenda-cuerpo { padding: 10px 14px 12px; border-top: var(--linea); }
+.leyenda-cuerpo { padding: 10px 14px 12px; border-top: var(--linea); min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--borde) transparent; }
 .leyenda-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 #leyenda-rutas { padding-bottom: 6px; margin-bottom: 8px; border-bottom: var(--linea); }
 .leyenda-nombre { font-weight: 600; margin-bottom: 6px; }
@@ -459,10 +473,9 @@ select:hover { border-color: var(--texto); }
   .asa[aria-expanded="true"] .icono { transform: rotate(180deg); }
   .panel-cuerpo { padding: 0 12px 16px; max-height: 44vh; max-height: 44dvh; border-top: var(--linea); }
   .panel[data-abierto="false"] .panel-cuerpo { display: none; }
-  .leyenda { left: auto; right: 10px; top: 10px; bottom: auto; width: 224px; }
+  .leyenda { left: auto; right: 10px; top: 10px; bottom: auto; width: 224px; max-height: calc(100% - 64px); }
   .leaflet-bottom { bottom: 16px; }
-  .cifras dd { font-size: 1.375rem; }
-  .cifra-grande { font-size: 2.5rem; }
+  .cifras .cifra-principal dd, .cifra-grande { font-size: 2.125rem; }
   .bloque { padding-top: 20px; }
   .acerca { width: 100vw; max-width: 100vw; max-height: 100vh; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
 }
