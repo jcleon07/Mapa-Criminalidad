@@ -4,14 +4,14 @@ Este documento resume la revisión de la interfaz del prototipo: la identidad vi
 
 ## 1. Identidad visual
 
-El sistema visual está en `DESIGN.md`, en la raíz del repositorio, y sale de las capturas de referencia que eligió el equipo:
+El sistema visual está en `DESIGN.md`, en la raíz del repositorio. En el rediseño de noviembre de 2026 se pasó de un estilo de alto contraste con esquinas rectas a uno más suave:
 
-- **Fondo blanco** (`#FFFFFF`) con texto negro.
-- **Un solo acento, con significado:** naranja para lo importante o nuevo (la ruta de menor exposición, la acción principal, la selección, el foco). Sobre blanco, `#FF8E4F` va solo como relleno con texto negro o como trazo con contorno negro, porque solo alcanza 2,3:1; como texto, ícono o foco se usa `#A84A16` (5,7:1). Gris `#828282` para lo secundario (la ruta más corta, los bordes de controles) y `#6B6B6B` para el texto de apoyo.
-- **Líneas de 1 px** (`#D9D9D9`) para separar zonas. Sin cajas con fondo, sin sombras, sin degradados, esquinas rectas.
-- **Excepciones:** la escala de riesgo (ámbar a vino) es un dato, no parte de la paleta. Las rutas, y sus muestras en la leyenda, llevan un contorno negro para separarse de los halos y del fondo claro.
-- **Tipografía (de las capturas):** Archivo, una grotesca pesada, para títulos, cifras y toda la negrita; Questrial, una geométrica ligera, para el texto. Títulos en minúscula con mayúscula inicial; mayúsculas sostenidas solo en rótulos.
-- **Compromiso de legibilidad:** antes el texto usaba Atkinson Hyperlegible, diseñada para baja visión, que distingue mejor letras como I, l y 1. Questrial es menos clara en eso. Para compensar, el texto se mantiene en 17 px como mínimo para la lectura, el de apoyo usa un gris más oscuro (`#595959`, 7:1) y la negrita se dibuja con Archivo en lugar de inventarla sobre Questrial.
+- **Fondo crema** (`#FAF7F2`) con superficies blancas y texto carbón (`#2B2A27`, 13,4:1), en lugar de negro puro sobre blanco.
+- **Un solo acento, con significado:** terracota suave para lo importante o nuevo (la ruta de menor exposición, la acción principal, la selección). `#E07A4F` va como relleno con texto carbón encima (4,8:1); como texto, ícono o foco se usa `#A4502C` (5,2:1). Gris cálido `#8C857A` para lo secundario (la ruta más corta) y `#6B675F` para el texto de apoyo (5,3:1).
+- **Bordes redondeados** en una sola escala (8, 10, 12 y 20 px). Sombra solo en lo que flota sobre el mapa. Sin contornos negros: las rutas llevan un halo blanco para separarse del mapa.
+- **Excepción:** la escala de riesgo (ámbar a vino) es un dato, no parte de la paleta.
+- **Tipografía:** una sola familia, Figtree, con pesos de 400 a 700. Títulos en minúscula con mayúscula inicial; sin mayúsculas sostenidas.
+- **Panel plegable:** en pantallas anchas el panel se oculta con un botón o con la tecla `[`, y se recupera con "Mostrar panel".
 
 ## 2. Accesibilidad (WCAG 2.2 AA)
 
@@ -19,13 +19,13 @@ Una auditoría automática recorre cada texto y control visible, en escritorio y
 
 | Criterio | Antes | Después |
 |---|---|---|
-| 1.4.3 Contraste del texto (4,5:1) | Cumplía | Cumple. Texto 21:1, texto de apoyo 7:1, naranja de texto 5,7:1; el gris `#828282` solo en títulos de 22 px en negrita (3,8:1, permitido para texto grande) |
+| 1.4.3 Contraste del texto (4,5:1) | Cumplía | Cumple. Texto 13,4:1, texto de apoyo 5,3:1 (4,8:1 sobre los fondos grises), terracota de texto 5,2:1 |
 | Tamaño de letra (mínimo 14 px, cuerpo 17 px) | 46 textos entre 10,9 y 13,8 px | Ninguno por debajo de 14 px. Atribución del mapa en 12,5 px |
-| 1.4.11 Contraste de controles (3:1) | 10 controles con borde de 1,4:1 o 2,9:1 | Bordes grises de 3,8:1; botón principal naranja con borde negro |
+| 1.4.11 Contraste de controles (3:1) | 10 controles con borde de 1,4:1 o 2,9:1 | Selects e interruptor con borde o pista de 3,65:1. Los botones llevan un borde suave decorativo: los identifica su texto y su relleno |
 | 1.4.1 El color no es el único medio | Cumplía | Además: rutas con trazo continuo y discontinuo, origen en círculo y destino en cuadrado, riesgo descrito en palabras |
 | 1.4.10 Reflujo a 320 px y zoom al 200 % | No se había probado | Sin desplazamiento horizontal en los dos casos |
 | 2.1.1 Teclado | Cumplía en lo básico | Saltos al panel y al mapa, atajos documentados en pantalla, Esc cierra el diálogo y el foco vuelve al botón que lo abrió |
-| 2.4.7 Foco visible | Anillo azul de 3 px | Anillo naranja oscuro (`#A84A16`) con borde blanco interior, visible sobre la interfaz y sobre el mapa |
+| 2.4.7 Foco visible | Anillo azul de 3 px | Anillo terracota oscuro (`#A4502C`) de 2 px separado del control, 3 px sobre el mapa |
 | 2.5.8 Tamaño de objetivo (24 px; 44 px recomendados) | Algunos controles de 40 px | Controles de 44 px o más |
 | 3.1.1 Idioma | `lang="es"`, pero los botones de zoom decían «Zoom in» y «Zoom out» | Todo en español: «Acercar», «Alejar» |
 | 4.1.2 Nombre, rol y valor | Mapa sin rol | Mapa con rol `application` y descripción de las teclas; interruptor del mapa de calor con rol `switch`; estado «ocupado» mientras se calculan rutas |
@@ -43,8 +43,8 @@ Una auditoría automática recorre cada texto y control visible, en escritorio y
 | 5 | Prevención de errores | Cumplía | — | Se conservan: botones desactivados cuando no aplican, ajuste automático del periodo, zona de cobertura marcada en el mapa |
 | 6 | Reconocer antes que recordar | Cumplía | — | Se conservan la leyenda, las fichas A y B en el panel y en el mapa, y el periodo en la leyenda. Los atajos de teclado quedan a la vista en «¿Cómo se usa?» |
 | 7 | Flexibilidad y eficiencia | Cumplía | — | Atajos O y D, Invertir, valores por defecto según la hora actual |
-| 8 | Diseño estético y minimalista | Parcial | Un párrafo largo de ayuda de teclado siempre visible; resumen largo en el celular | La ayuda pasa a un desplegable. Resumen y aviso más cortos en el celular. Jerarquía clara con títulos condensados |
-| 9 | Ayudar a reconocer y recuperarse de errores | Cumplía | — | Cada mensaje dice qué pasó y qué hacer. Ahora llevan ícono y borde, no solo color de fondo |
+| 8 | Diseño estético y minimalista | Parcial | Un párrafo largo de ayuda de teclado siempre visible; resumen largo en el celular | La ayuda pasa a un desplegable. Resumen y aviso más cortos en el celular. Jerarquía con una sola familia y pesos 400 a 700. El panel se puede ocultar para ver solo el mapa |
+| 9 | Ayudar a reconocer y recuperarse de errores | Cumplía | — | Cada mensaje dice qué pasó y qué hacer. Llevan ícono y texto, no solo color de fondo |
 | 10 | Ayuda y documentación | Parcial | Solo existía «Acerca de los datos»; no había instrucciones de uso | Sección «¿Cómo se usa?» con los pasos y los atajos de teclado, en el mismo panel |
 
 **Resultado.** Antes se cumplían por completo 4 de las 10 heurísticas (5, 6, 7 y 9). Con las correcciones se cumplen las 10.
@@ -55,4 +55,4 @@ Una auditoría automática recorre cada texto y control visible, en escritorio y
 - `python -m unittest pruebas/prueba_datos.py pruebas/prueba_servidor.py`: scripts de datos y servidor.
 - Prueba de interfaz en un navegador automatizado, en escritorio, a 360 px y a 320 px, y con zoom al 200 %. Cubre: flujo completo, errores, teclado, foco visible en cada control, límite de consultas y registro anónimo.
 
-**Pendiente.** Las pruebas automáticas corren sin internet, con fuentes de reserva. La tipografía real se revisó aparte, en una muestra de los componentes con Archivo y Questrial. Falta una prueba con lector de pantalla (NVDA o TalkBack) y con personas usuarias.
+**Pendiente.** Las pruebas automáticas corren sin internet, con fuentes de reserva. La tipografía real (Figtree) se revisó aparte, con capturas de Chrome sin ventana a 1440 y 390 px. Falta una prueba con lector de pantalla (NVDA o TalkBack) y con personas usuarias.

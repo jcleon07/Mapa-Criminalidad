@@ -101,6 +101,42 @@ function abrirPanel(abierto) {
   requestAnimationFrame(() => mapa?.redimensionar());
 }
 
+// Panel lateral plegable en pantallas anchas. La preferencia se recuerda en este navegador.
+const PANEL_GUARDADO = 'ruta-segura:panel';
+const pantallaAncha = () => !window.matchMedia('(max-width: 860px)').matches;
+
+function plegarPanel(plegado, { enfocar = true } = {}) {
+  const app = $('app');
+  const antes = app.dataset.panel === 'plegado';
+  app.dataset.panel = plegado ? 'plegado' : 'abierto';
+  for (const id of ['plegar', 'desplegar']) $(id).setAttribute('aria-expanded', String(!plegado));
+  $('desplegar').hidden = !plegado;
+  try { localStorage.setItem(PANEL_GUARDADO, app.dataset.panel); } catch { /* sin almacenamiento: no pasa nada */ }
+  if (enfocar) (plegado ? $('desplegar') : $('plegar')).focus();
+  if (antes === plegado) return;
+  // Leaflet necesita recalcular su tamaño cuando la columna del panel termina de abrirse o cerrarse.
+  let hecho = false;
+  const ajustar = () => { if (!hecho) { hecho = true; mapa?.redimensionar(); } };
+  app.addEventListener('transitionend', (evento) => { if (evento.target === app) ajustar(); }, { once: true });
+  setTimeout(ajustar, 300);
+}
+
+function conectarPanel() {
+  let guardado = null;
+  try { guardado = localStorage.getItem(PANEL_GUARDADO); } catch { /* sin almacenamiento */ }
+  if (guardado === 'plegado' && pantallaAncha()) plegarPanel(true, { enfocar: false });
+  $('plegar').addEventListener('click', () => plegarPanel(true));
+  $('desplegar').addEventListener('click', () => plegarPanel(false));
+  document.addEventListener('keydown', (evento) => {
+    // En teclados en español «[» se escribe con AltGr, que llega como Ctrl+Alt: solo se descarta Ctrl o Meta sin Alt.
+    const atajoAjeno = evento.metaKey || (evento.ctrlKey && !evento.altKey);
+    if (evento.key !== '[' || atajoAjeno || !pantallaAncha()) return;
+    if (evento.target.closest?.('input, select, textarea, dialog[open]')) return;
+    evento.preventDefault();
+    plegarPanel($('app').dataset.panel !== 'plegado');
+  });
+}
+
 function alternarLeyenda(abierta) {
   $('leyenda-boton').setAttribute('aria-expanded', String(abierta));
   $('leyenda-cuerpo').hidden = !abierta;
@@ -429,7 +465,8 @@ function tarjeta(clase, nombre, ruta, extra = '') {
 }
 
 function aviso(titular, texto, favorable = false) {
-  return `<div class="aviso${favorable ? ' favorable' : ''}"><span class="rombo" aria-hidden="true"><span>${favorable ? '✓' : '!'}</span></span>
+  const trazo = favorable ? '<path d="M8 12.5l2.7 2.7L16 9.5"/>' : '<path d="M12 7.5v5.5M12 16.5v.01"/>';
+  return `<div class="aviso${favorable ? ' favorable' : ''}"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/>${trazo}</svg>
     <p><strong>${escapar(titular)}</strong> ${escapar(texto)}</p></div>`;
 }
 
@@ -545,6 +582,7 @@ function conectarEventos() {
 }
 
 async function iniciar() {
+  conectarPanel();
   let L;
   try {
     estado.config = await cargarConfig();

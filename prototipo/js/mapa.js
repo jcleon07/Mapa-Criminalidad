@@ -7,9 +7,9 @@ const LEAFLET_LOCAL = 'vendor/leaflet/leaflet.js';
 const LEAFLET_CDN = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
 // DESIGN.md: gris = secundario (la ruta más corta), naranja = importante (la de menor exposición).
 // Las dos llevan un contorno negro para separarse de los halos de riesgo y del mapa claro.
-const COLOR_CORTA = '#828282';
-const COLOR_ALTERNATIVA = '#FF8E4F';
-const CONTORNO = '#000000';
+const COLOR_CORTA = '#8C857A';
+const COLOR_ALTERNATIVA = '#E07A4F';
+const CONTORNO = '#FFFFFF';   // halo claro que separa la ruta del mapa
 const menosMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function cargarScript(src) {
@@ -167,7 +167,7 @@ export class Mapa {
   }
 
   /**
-   * Dibuja la ruta más corta (azul, continua) y, si aplica, la alternativa (verde, discontinua).
+   * Dibuja la ruta más corta (gris cálido, continua) y, si aplica, la alternativa (terracota, discontinua).
    * `libre` son los píxeles que hay que dejar despejados: { izquierda, arriba, derecha, abajo }.
    */
   dibujarRutas(corta, alternativa, libre = {}) {
@@ -176,11 +176,11 @@ export class Mapa {
     const base = { renderer: this.pintorRutas, interactive: false, lineJoin: 'round' };
     const lineas = [corta, alternativa].filter(Boolean).map((ruta) => aPares(ruta.linea));
     for (const pares of lineas) {
-      L.polyline(pares, { ...base, color: CONTORNO, weight: 12, opacity: 1 }).addTo(this.capaRutas);
+      L.polyline(pares, { ...base, color: CONTORNO, weight: 12, opacity: 0.95, lineCap: 'round' }).addTo(this.capaRutas);
     }
-    L.polyline(lineas[0], { ...base, color: COLOR_CORTA, weight: 7, opacity: 1 }).addTo(this.capaRutas);
+    L.polyline(lineas[0], { ...base, color: COLOR_CORTA, weight: 7, opacity: 1, lineCap: 'round' }).addTo(this.capaRutas);
     if (lineas[1]) {
-      L.polyline(lineas[1], { ...base, color: COLOR_ALTERNATIVA, weight: 5, opacity: 1, dashArray: '12 7', lineCap: 'butt' }).addTo(this.capaRutas);
+      L.polyline(lineas[1], { ...base, color: COLOR_ALTERNATIVA, weight: 5, opacity: 1, dashArray: '10 8', lineCap: 'round' }).addTo(this.capaRutas);
     }
     this.mapa.fitBounds(L.latLngBounds(lineas.flat()), {
       paddingTopLeft: [40 + (libre.izquierda || 0), 40 + (libre.arriba || 0)],
@@ -197,7 +197,7 @@ export class Mapa {
   /** Marca con una línea punteada el borde de la zona que tiene red de calles cargada. */
   mostrarCobertura(segmentos) {
     this.L.polyline(segmentos, {
-      renderer: this.pintorRutas, interactive: false, color: '#000000', weight: 2.5, opacity: 0.85, dashArray: '3 7',
+      renderer: this.pintorRutas, interactive: false, color: '#6B675F', weight: 2.5, opacity: 0.9, dashArray: '2 7', lineCap: 'round',
     }).addTo(this.mapa);
   }
 }
