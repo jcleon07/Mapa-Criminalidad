@@ -137,6 +137,34 @@ function conectarPanel() {
   });
 }
 
+// Tema claro u oscuro. El script del <head> ya lo aplicó antes de pintar; aquí se conecta el botón
+// y se sigue al sistema mientras la persona no haya elegido uno.
+const TEMA_GUARDADO = 'ruta-segura:tema';
+const sistemaOscuro = window.matchMedia('(prefers-color-scheme: dark)');
+
+function aplicarTema(tema) {
+  const oscuro = tema === 'oscuro';
+  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
+  const boton = $('boton-tema');
+  boton.setAttribute('aria-pressed', String(oscuro));
+  boton.title = oscuro ? 'Modo claro' : 'Modo oscuro';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#1A1917' : '#FAF7F2');
+}
+
+function conectarTema() {
+  aplicarTema(document.documentElement.dataset.tema);
+  $('boton-tema').addEventListener('click', () => {
+    const tema = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro';
+    aplicarTema(tema);
+    try { localStorage.setItem(TEMA_GUARDADO, tema); } catch { /* sin almacenamiento: dura hasta recargar */ }
+  });
+  sistemaOscuro.addEventListener('change', (evento) => {
+    let guardado = null;
+    try { guardado = localStorage.getItem(TEMA_GUARDADO); } catch { /* sin almacenamiento */ }
+    if (!guardado) aplicarTema(evento.matches ? 'oscuro' : 'claro');
+  });
+}
+
 function alternarLeyenda(abierta) {
   $('leyenda-boton').setAttribute('aria-expanded', String(abierta));
   $('leyenda-cuerpo').hidden = !abierta;
@@ -448,14 +476,16 @@ async function calcular() {
   mostrarResultado();
 }
 
-function tarjeta(clase, nombre, ruta, extra = '') {
+/** `principal` es la única cifra grande de la comparación: el % de riesgo evitado (solo en la ruta de menor exposición). */
+function tarjeta(clase, nombre, ruta, extra = '', principal = null) {
   const kmh = estado.config.velocidad_peatonal_kmh;
   const medio = ruta.distancia > 0 ? ruta.riesgo / ruta.distancia : 0;
   return `
     <article class="tarjeta tarjeta-${clase}">
       <h3><span class="muestra muestra-${clase}" aria-hidden="true"></span>${nombre}</h3>
       <dl class="cifras">
-        <div class="cifra-principal"><dt>Exposición</dt><dd>${numero.format(Math.round(ruta.riesgo))}</dd></div>
+        ${principal ? `<div class="cifra-principal"><dt>${principal.rotulo}</dt><dd>${principal.valor}</dd></div>` : ''}
+        <div><dt>Exposición</dt><dd>${numero.format(Math.round(ruta.riesgo))}</dd></div>
         <div><dt>Distancia</dt><dd>${metros(ruta.distancia)}</dd></div>
         <div><dt>Tiempo</dt><dd>${minutos(minutosDeCaminata(ruta.distancia, kmh))}</dd></div>
       </dl>
@@ -495,10 +525,10 @@ function mostrarResultado() {
     const minutosExtra = minutosDeCaminata(metrosExtra, kmh);
     const ventajas = `
       <p class="ventajas">
-        <span class="ventaja">Evita ${porcentaje(comparacion.riesgoEvitado)} del riesgo</span>
         <span class="ventaja costo">${porcentaje(comparacion.distanciaExtra)} más de distancia (${metros(metrosExtra)}, ${minutos(minutosExtra)})</span>
       </p>`;
-    html += tarjeta('alternativa', 'Ruta de menor exposición', alternativa, ventajas);
+    html += tarjeta('alternativa', 'Ruta de menor exposición', alternativa, ventajas,
+      { rotulo: 'Riesgo evitado', valor: porcentaje(comparacion.riesgoEvitado) });
     resumen = `Menor exposición: evita ${porcentaje(comparacion.riesgoEvitado)} del riesgo con ${porcentaje(comparacion.distanciaExtra)} más de distancia.`;
   }
   html += `<p class="calculo">Calculado en ${numero.format(tiempo)} ms con los registros de ${mesCorto(periodo.desde)} a ${mesCorto(periodo.hasta)}, franja ${escapar(textoFranja(franjaActual()))}.
@@ -582,6 +612,7 @@ function conectarEventos() {
 }
 
 async function iniciar() {
+  conectarTema();
   conectarPanel();
   let L;
   try {

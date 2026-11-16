@@ -11,6 +11,8 @@ El sistema visual está en `DESIGN.md`, en la raíz del repositorio. En el redis
 - **Bordes redondeados** en una sola escala (8, 10, 12 y 20 px). Sombra solo en lo que flota sobre el mapa. Sin contornos negros: las rutas llevan un halo blanco para separarse del mapa.
 - **Excepción:** la escala de riesgo (ámbar a vino) es un dato, no parte de la paleta.
 - **Tipografía:** una sola familia, Golos Text (Paratype, OFL), con pesos de 400 a 700 y cifras tabulares. Títulos en minúscula con mayúscula inicial; las mayúsculas sostenidas solo en rótulos de 14 px que nombran un dato (Exposición, Distancia, Desde…).
+- **Modo oscuro:** botón en la esquina superior derecha con `aria-pressed`; al abrir sigue la preferencia del sistema y después recuerda la elección. Mantiene la estructura y los contrastes AA: texto `#F2EDE5` sobre `#232220` (13,6:1), apoyo 6,6:1, terracota de texto `#F0A07C` (7,6:1) y texto oscuro sobre la terracota de relleno (5,9:1).
+- **Rutas:** la de menor exposición va continua, gruesa y encima; la más corta, discontinua y debajo. Se distinguen por el trazo además del color.
 - **Panel plegable:** en pantallas anchas el panel se oculta con un botón o con la tecla `[`, y se recupera con "Mostrar panel".
 
 ## 2. Accesibilidad (WCAG 2.2 AA)
@@ -22,7 +24,7 @@ Una auditoría automática recorre cada texto y control visible, en escritorio y
 | 1.4.3 Contraste del texto (4,5:1) | Cumplía | Cumple. Texto 13,4:1, texto de apoyo 5,3:1 (4,8:1 sobre los fondos grises), terracota de texto 5,2:1 (4,6:1 sobre la selección) |
 | Tamaño de letra (mínimo 14 px, cuerpo 17 px) | 46 textos entre 10,9 y 13,8 px | Ninguno por debajo de 14 px. Atribución del mapa en 12,5 px |
 | 1.4.11 Contraste de controles (3:1) | 10 controles con borde de 1,4:1 o 2,9:1 | Selects e interruptor con borde o pista de 3,65:1. Los botones llevan un borde suave decorativo: los identifica su texto y su relleno |
-| 1.4.1 El color no es el único medio | Cumplía | Además: rutas con trazo continuo y discontinuo, origen en círculo y destino en cuadrado, riesgo descrito en palabras |
+| 1.4.1 El color no es el único medio | Cumplía | Además: rutas con trazo continuo (menor exposición) y discontinuo (más corta), origen en círculo y destino en cuadrado, riesgo descrito en palabras |
 | 1.4.10 Reflujo a 320 px y zoom al 200 % | No se había probado | Sin desplazamiento horizontal en los dos casos |
 | 2.1.1 Teclado | Cumplía en lo básico | Saltos al panel y al mapa, atajos documentados en pantalla, Esc cierra el diálogo y el foco vuelve al botón que lo abrió |
 | 2.4.7 Foco visible | Anillo azul de 3 px | Anillo terracota oscuro (`#A4502C`) de 2 px separado del control, 3 px sobre el mapa |

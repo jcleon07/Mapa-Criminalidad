@@ -12,6 +12,8 @@ Paleta terracota y maquetación del prototipo (valores de `prototipo/css/estilos
 | `acento-texto` / `acento-suave` | `#A4502C` / `#FBE6DA` | Acento como texto, ícono o foco (5,2:1; 4,6:1 sobre `acento-suave`) / selección, etiquetas, círculo de los íconos |
 | `borde` / `borde-fuerte` / `divisor` | `#CFC7BA` / `#8C857A` / `#E8E2D8` | Botones / selects, interruptor apagado, ruta corta (3,65:1) / líneas de 1 px |
 
+**Modo oscuro** (botón en la esquina superior derecha; al abrir sigue al sistema y luego recuerda la elección): misma estructura y misma terracota de relleno. `fondo` `#1A1917` · `superficie` `#232220` · `hundido` `#2C2A27` · `texto` `#F2EDE5` (13,6:1) · `tenue` `#ADA69B` (6,6:1) · `acento-texto` `#F0A07C` (7,6:1) · `acento-suave` `#3D2A21` · `divisor` `#34312D` · `borde-fuerte` `#857E73` · ruta corta `#A39C91`. El texto sobre la terracota pasa a `#1A1917` (5,9:1). El mapa base se oscurece (teselas invertidas y desaturadas) y el halo de las rutas pasa a `#1A1917`.
+
 La escala de riesgo del mapa (`#F6B44A` → `#67000D`) es un dato, no parte de la paleta. Nada de violeta.
 
 ## Tipografía: Golos Text (400 / 500 / 600 / 700)
@@ -21,18 +23,18 @@ Grotesca para interfaces de Paratype (OFL). Elegida para no caer en las fuentes 
 | Rol | Tamaño · peso |
 |---|---|
 | Nombre de la app · sección · ruta | 22 · 19 · 18 px · 700 |
-| **Exposición, la cifra protagonista** (y total de hurtos) | 40 px (34 px en celular) · 700 · tracking −0,02 em · tabulares; `acento-texto` en la ruta de menor exposición |
-| Distancia y tiempo | 17 px · 600 · tabulares, debajo de la exposición |
+| **% de riesgo evitado, la única cifra grande** (y total de hurtos) | 40 px (34 px en celular) · 700 · tracking −0,02 em · tabulares · `acento-texto`. Solo en la ruta de menor exposición |
+| Exposición, distancia y tiempo | 17 px · 600 · tabulares, en fila (la ruta más corta no lleva cifra grande) |
 | Texto · secundario | 17 px · 400 · interlineado 1,5 · 15 px (mínimo 14 px) |
 | Rótulos (Behance) | MAYÚSCULAS, 14 px · 600 · tracking 0,08 em · `tenue`. En Behance miden unos 11 px con 0,1 em **(est.)**; se suben al mínimo del proyecto |
 
-Los rótulos solo nombran un dato o un grupo (Exposición, Distancia, Tiempo, Desde, Hasta, Franja horaria, Leyenda). Títulos y botones en minúscula con mayúscula inicial.
+Los rótulos solo nombran un dato o un grupo (Riesgo evitado, Exposición, Distancia, Tiempo, Desde, Hasta, Franja horaria, Leyenda). Títulos y botones en minúscula con mayúscula inicial.
 
 ## Forma y detalles
 
 - **Radios:** 8 · 10 (botones, selects) · 12 (tarjetas, puntos, leyenda) · 20 px (diálogo, hoja inferior) · píldora. **Sombra** solo en lo que flota sobre el mapa.
 - **Íconos en círculo (Figma):** en avisos, mensajes y el aviso de limitaciones, un ícono de línea de 18 px en `acento-texto` dentro de un círculo de 32 px en `acento-suave`, sin caja alrededor.
-- **Rutas:** la más corta, continua en `ruta-corta`; la de menor exposición, discontinua en `acento`. Las dos llevan un halo blanco sobre el mapa.
+- **Rutas:** la de menor exposición, **continua, 7 px, en `acento` y siempre encima**; la más corta, discontinua, 5 px, en `ruta-corta` y debajo. Las dos llevan un halo (blanco en modo claro, `#1A1917` en oscuro); los colores salen del CSS (`.ruta-*`), así que cambian con el tema.
 
 ## Maquetación y espaciado
 
