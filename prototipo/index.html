@@ -87,11 +87,13 @@
               <li>Toca donde termina: queda fijado el destino <strong>B</strong> y se calculan las rutas.</li>
               <li>Compara la ruta más corta con la de menor exposición al hurto.</li>
               <li>Cambia el periodo o la franja horaria para ver otros datos; las rutas se recalculan solas.</li>
+              <li>Para ver el mapa desde otra orientación, gíralo con los botones bajo el zoom, con dos dedos en el celular o con <kbd>Shift</kbd> + rueda del ratón. La brújula lo devuelve al norte.</li>
             </ol>
             <h3>Con teclado</h3>
             <dl class="atajos" id="atajos-mapa">
               <dt><kbd>Tab</kbd></dt><dd>Llevar el foco al mapa (se ve una cruz en el centro).</dd>
-              <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Mover el mapa.</dd>
+              <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Mover el mapa. Mantén la flecha presionada para un movimiento continuo.</dd>
+              <dt><kbd>Q</kbd> / <kbd>E</kbd></dt><dd>Girar el mapa a la izquierda o a la derecha. <kbd>N</kbd> lo vuelve a orientar al norte.</dd>
               <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar.</dd>
               <dt><kbd>O</kbd> / <kbd>D</kbd></dt><dd>Fijar el origen o el destino en la cruz.</dd>
               <dt><kbd>[</kbd></dt><dd>Ocultar o mostrar este panel (en pantallas anchas).</dd>
@@ -100,8 +102,13 @@
           </div>
         </details>
 
-        <section class="bloque" aria-labelledby="t-trayecto">
-          <h2 id="t-trayecto">Tu trayecto a pie</h2>
+        <section class="bloque" data-seccion="trayecto" aria-labelledby="t-trayecto">
+          <h2 class="bloque-titulo">
+            <button type="button" class="bloque-boton" id="t-trayecto" aria-expanded="true" aria-controls="c-trayecto">
+              <span class="bloque-nombre">Tu trayecto a pie</span><span class="bloque-resumen" id="r-trayecto"></span>
+            </button>
+          </h2>
+          <div class="bloque-cuerpo" id="c-trayecto"><div class="bloque-interior">
           <div class="puntos" role="group" aria-label="Elige qué punto se fija con el próximo toque en el mapa">
             <button type="button" class="punto" id="elegir-origen" aria-pressed="true" data-tipo="origen">
               <span class="ficha ficha-origen" aria-hidden="true">A</span>
@@ -133,15 +140,27 @@
             </button>
           </div>
           <div class="mensaje" id="mensaje" role="alert" hidden></div>
+          </div></div>
         </section>
 
-        <section class="bloque" id="bloque-rutas" aria-labelledby="t-rutas" hidden>
-          <h2 id="t-rutas">Comparación de rutas</h2>
+        <section class="bloque" data-seccion="rutas" id="bloque-rutas" aria-labelledby="t-rutas" hidden>
+          <h2 class="bloque-titulo">
+            <button type="button" class="bloque-boton" id="t-rutas" aria-expanded="true" aria-controls="c-rutas">
+              <span class="bloque-nombre">Comparación de rutas</span><span class="bloque-resumen" id="r-rutas"></span>
+            </button>
+          </h2>
+          <div class="bloque-cuerpo" id="c-rutas"><div class="bloque-interior">
           <div id="rutas"></div>
+          </div></div>
         </section>
 
-        <section class="bloque" aria-labelledby="t-datos">
-          <h2 id="t-datos">Periodo y franja</h2>
+        <section class="bloque" data-seccion="datos" aria-labelledby="t-datos">
+          <h2 class="bloque-titulo">
+            <button type="button" class="bloque-boton" id="t-datos" aria-expanded="true" aria-controls="c-datos">
+              <span class="bloque-nombre">Periodo y franja</span><span class="bloque-resumen" id="r-datos"></span>
+            </button>
+          </h2>
+          <div class="bloque-cuerpo" id="c-datos"><div class="bloque-interior">
           <p class="nota">El mapa de calor y las rutas usan siempre el mismo periodo y la misma franja.</p>
           <div class="periodo">
             <fieldset>
@@ -170,16 +189,23 @@
               Volver a los valores por defecto
             </button>
           </div>
+          </div></div>
         </section>
 
-        <section class="bloque" aria-labelledby="t-calor">
-          <h2 id="t-calor">Mapa de calor</h2>
+        <section class="bloque" data-seccion="calor" aria-labelledby="t-calor">
+          <h2 class="bloque-titulo">
+            <button type="button" class="bloque-boton" id="t-calor" aria-expanded="true" aria-controls="c-calor">
+              <span class="bloque-nombre">Mapa de calor</span><span class="bloque-resumen" id="r-calor"></span>
+            </button>
+          </h2>
+          <div class="bloque-cuerpo" id="c-calor"><div class="bloque-interior">
           <label class="interruptor">
             <input type="checkbox" role="switch" id="ver-calor" checked>
             <span class="interruptor-pista" aria-hidden="true"></span>
             <span>Mostrar el riesgo relativo de hurto por sector</span>
           </label>
           <button type="button" class="boton-enlace" id="abrir-acerca-2">¿De dónde salen los datos y qué tan completos son?</button>
+          </div></div>
         </section>
       </div>
     </aside>
@@ -187,7 +213,7 @@
     <main class="zona-mapa" id="zona-mapa">
       <div id="mapa" role="application" aria-roledescription="mapa" aria-label="Mapa de Bogotá"
            aria-describedby="descripcion-mapa"></div>
-      <p class="oculto" id="descripcion-mapa">Usa las flechas para mover el mapa, más y menos para acercar o alejar, y las letras O y D para fijar el origen o el destino en el centro.</p>
+      <p class="oculto" id="descripcion-mapa">Usa las flechas para mover el mapa, más y menos para acercar o alejar, Q y E para girarlo, N para orientarlo al norte, y las letras O y D para fijar el origen o el destino en el centro.</p>
       <div class="mira" aria-hidden="true"></div>
 
       <button type="button" class="desplegar" id="desplegar" aria-expanded="true" aria-controls="panel" hidden>

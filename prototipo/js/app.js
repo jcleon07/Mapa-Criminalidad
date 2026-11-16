@@ -44,6 +44,42 @@ const minutos = (m) => `${numero.format(Math.max(1, Math.round(m)))} min`;
 const porcentaje = (fraccion) => `${numero.format(Math.round(fraccion * 100))} %`;
 const titulo = (texto) => texto.toLowerCase().replace(/(^|\s)\S/g, (letra) => letra.toUpperCase());
 
+// ---------------------------------------------------------------- secciones plegables (RITE, ronda 2)
+// Cada sección del panel se pliega con su título. Plegada muestra un resumen de su estado, para que
+// la información siga a la vista sin ocupar espacio. La elección de la persona se recuerda.
+const SECCIONES_GUARDADAS = 'ruta-segura:secciones';
+const SECCIONES_POR_DEFECTO = { trayecto: true, rutas: true, datos: false, calor: false };
+let seccionesGuardadas = {};
+
+function abrirSeccion(nombre, abierta, { guardar = false } = {}) {
+  const seccion = document.querySelector(`.bloque[data-seccion="${nombre}"]`);
+  if (!seccion) return;
+  seccion.dataset.abierto = String(abierta);
+  seccion.querySelector('.bloque-boton').setAttribute('aria-expanded', String(abierta));
+  seccion.querySelector('.bloque-cuerpo').inert = !abierta; // plegada, el teclado no entra en ella
+  if (!guardar) return;
+  seccionesGuardadas[nombre] = abierta;
+  try { localStorage.setItem(SECCIONES_GUARDADAS, JSON.stringify(seccionesGuardadas)); } catch { /* sin almacenamiento */ }
+}
+
+function resumirSeccion(nombre, texto) {
+  const resumen = $(`r-${nombre}`);
+  if (resumen) resumen.textContent = texto;
+}
+
+function conectarSecciones() {
+  try { seccionesGuardadas = JSON.parse(localStorage.getItem(SECCIONES_GUARDADAS)) || {}; } catch { seccionesGuardadas = {}; }
+  for (const seccion of document.querySelectorAll('.bloque[data-seccion]')) {
+    const nombre = seccion.dataset.seccion;
+    abrirSeccion(nombre, seccionesGuardadas[nombre] ?? SECCIONES_POR_DEFECTO[nombre]);
+    seccion.querySelector('.bloque-boton').addEventListener('click', () => {
+      abrirSeccion(nombre, seccion.dataset.abierto !== 'true', { guardar: true });
+    });
+  }
+  resumirSeccion('trayecto', 'Sin puntos fijados');
+  resumirSeccion('calor', $('ver-calor').checked ? 'Visible' : 'Oculto');
+}
+
 function franjaActual() {
   return estado.config.franjas.find((f) => f.id === estado.franja);
 }
@@ -75,6 +111,7 @@ function mensaje(titular, accion) {
   }
   caja.innerHTML = `<p><strong>${escapar(titular)}</strong>${escapar(accion)}</p>`;
   caja.hidden = false;
+  abrirSeccion('trayecto', true); // un error siempre queda a la vista
   abrirPanel(true);
 }
 
@@ -295,6 +332,7 @@ function aplicarPeriodo() {
   $('total-hurtos').innerHTML = `<strong class="cifra-grande">${numero.format(totalRegistrado)}</strong>
     <span>hurtos a personas registrados entre ${mesLargo(periodo.desde)} y ${mesLargo(periodo.hasta)},
     franja ${escapar(textoFranja(franjaActual()))}. De ellos, ${numero.format(Math.round(casosCiudad))} están ubicados en un sector del mapa.</span>`;
+  resumirSeccion('datos', `${mesCorto(periodo.desde)} – ${mesCorto(periodo.hasta)} · ${franjaActual()?.nombre ?? ''}`);
   const { porDefecto } = estado;
   $('restablecer').disabled = periodo.desde === porDefecto.desde && periodo.hasta === porDefecto.hasta && franja === porDefecto.franja;
   if (estado.puntos.origen || estado.puntos.destino) mostrarPuntos();
@@ -319,6 +357,8 @@ function mostrarPuntos() {
     else mapa.quitarPunto(tipo);
   }
   const alguno = Boolean(estado.puntos.origen || estado.puntos.destino);
+  const { origen, destino } = estado.puntos;
+  resumirSeccion('trayecto', origen && destino ? 'Origen y destino fijados' : origen ? 'Origen fijado' : destino ? 'Destino fijado' : 'Sin puntos fijados');
   $('borrar').disabled = !alguno;
   $('invertir').disabled = !(estado.puntos.origen && estado.puntos.destino);
 }
@@ -535,7 +575,11 @@ function mostrarResultado() {
     La exposición R(P) suma los metros de cada tramo multiplicados por su riesgo relativo: a menor valor, menos exposición.</p>`;
 
   $('rutas').innerHTML = html;
+  resumirSeccion('rutas', hayAlternativa ? `Evita ${porcentaje(comparacion.riesgoEvitado)} del riesgo`
+    : comparacion.estado === 'excede' ? 'Solo la ruta más corta'
+      : comparacion.sinRiesgo ? 'Sin hurtos registrados' : 'La más corta ya es la de menor exposición');
   $('bloque-rutas').hidden = false;
+  abrirSeccion('rutas', true); // un resultado nuevo siempre se muestra
   $('leyenda-rutas').hidden = false;
   $('leyenda-alternativa').hidden = !hayAlternativa;
   guia(resumen);
@@ -596,6 +640,7 @@ function conectarEventos() {
   });
   $('ver-calor').addEventListener('change', (evento) => {
     mapa.mostrarCalor(evento.target.checked);
+    resumirSeccion('calor', evento.target.checked ? 'Visible' : 'Oculto');
     $('leyenda-calor').hidden = !evento.target.checked;
   });
   $('asa').addEventListener('click', () => abrirPanel($('panel').dataset.abierto !== 'true'));
@@ -611,9 +656,22 @@ function conectarEventos() {
   window.addEventListener('resize', () => mapa.redimensionar());
 }
 
+// La cruz del centro y el anillo de foco del mapa son ayudas de teclado. Se recuerda si la última
+// interacción fue con puntero o con teclado para no mostrarlas tras un clic (RITE, ronda 1: con clic
+// derecho el navegador enfocaba el mapa y aparecía la cruz).
+function seguirModoDeEntrada() {
+  const raiz = document.documentElement;
+  document.addEventListener('pointerdown', () => { raiz.dataset.entrada = 'puntero'; }, true);
+  document.addEventListener('keydown', (evento) => {
+    if (!evento.ctrlKey && !evento.metaKey) raiz.dataset.entrada = 'teclado';
+  }, true);
+}
+
 async function iniciar() {
+  seguirModoDeEntrada();
   conectarTema();
   conectarPanel();
+  conectarSecciones();
   let L;
   try {
     estado.config = await cargarConfig();

@@ -237,9 +237,36 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
 
 /* ------------------------------------------------------------ secciones */
 
-.bloque { padding: 26px 0 8px; }
-.bloque + .bloque { border-top: var(--linea); margin-top: 18px; }
-.bloque h2 { font-weight: 700; font-size: 1.1875rem; line-height: 1.3; letter-spacing: -.005em; margin-bottom: 14px; }
+/* Secciones plegables del panel (RITE, ronda 2). El título es el botón: nombre a la izquierda, resumen
+   del estado en gris cuando está plegada y la misma flecha de "¿Cómo se usa?" a la derecha.
+   El contenido se abre con una transición de altura (grid 0fr → 1fr) y, plegado, queda inerte. */
+.bloque { padding: 10px 0; }
+.bloque + .bloque { border-top: var(--linea); }
+.como-usar + .bloque { margin-top: 8px; }
+.bloque-titulo { margin: 0; }
+.bloque-boton {
+  display: flex; align-items: center; gap: 12px; width: calc(100% + 20px); min-height: 52px; margin: 0 -10px; padding: 8px 10px;
+  border: 0; border-radius: var(--r-md); background: none; text-align: left; transition: background-color var(--t);
+}
+.bloque-boton:hover { background: var(--hundido); }
+.bloque-boton:focus-visible { outline-offset: -2px; }
+.bloque-nombre { flex: none; font-weight: 700; font-size: 1.1875rem; line-height: 1.3; letter-spacing: -.005em; }
+.bloque-resumen {
+  flex: 1 1 auto; min-width: 0; text-align: right; font-size: .875rem; color: var(--tenue);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity var(--t);
+}
+.bloque-boton[aria-expanded="false"] .bloque-resumen { opacity: 1; }
+.bloque-boton::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 0;
+  border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue);
+  transform: translateY(2px) rotate(-135deg); transition: transform var(--t);
+}
+.bloque-boton[aria-expanded="false"]::after { transform: translateY(-2px) rotate(45deg); }
+.bloque-cuerpo { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 220ms cubic-bezier(.2, .7, .2, 1); }
+.bloque[data-abierto="false"] .bloque-cuerpo { grid-template-rows: 0fr; }
+/* El relleno deja espacio a los anillos de foco, que el recorte (overflow) cortaría. */
+.bloque-interior { min-height: 0; overflow: hidden; padding: 6px 4px 10px; margin: 0 -4px; transition: opacity 220ms, padding 220ms; }
+.bloque[data-abierto="false"] .bloque-interior { opacity: 0; padding-top: 0; padding-bottom: 0; }
 .nota { font-size: .9375rem; color: var(--tenue); }
 
 .como-usar { margin-top: 16px; border-radius: var(--r-md); background: var(--fondo); }
@@ -406,6 +433,9 @@ select:hover { border-color: var(--texto); }
 
 .leaflet-container { font: inherit; }
 .leaflet-container:focus-visible { outline: 3px solid var(--acento-texto); outline-offset: -3px; }
+/* Con ratón o toque (incluido el clic derecho) el mapa recibe el foco, pero el anillo y la cruz son
+   ayudas de teclado: solo se muestran si la última interacción fue con el teclado (RITE, ronda 1). */
+[data-entrada="puntero"] .leaflet-container:focus-visible { outline: none; }
 .leaflet-tile-pane { filter: var(--teselas); }
 .leaflet-control-attribution { font-size: 12.5px; background: var(--atribucion) !important; color: var(--tenue); border-top-left-radius: var(--r-sm); }
 .leaflet-control-attribution a { color: var(--acento-texto); }
@@ -420,6 +450,19 @@ select:hover { border-color: var(--texto); }
 .leaflet-left .leaflet-control { margin-left: 12px; }
 .leaflet-top .leaflet-control { margin-top: 12px; }
 .leaflet-top.leaflet-left { transition: top var(--t); }
+/* Control de giro: mismos botones que el zoom. La brújula gira con el mapa y la aguja norte va en verde. */
+.control-giro button {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
+  border-bottom: 1px solid var(--divisor); background: var(--superficie); color: var(--texto); cursor: pointer;
+}
+.control-giro button:last-child { border-bottom: 0; }
+.control-giro button:hover { background: var(--hundido); color: var(--acento-texto); }
+.control-giro button:focus-visible { position: relative; z-index: 1; outline-offset: -3px; }
+.control-giro .icono { width: 20px; height: 20px; }
+.icono-brujula { width: 22px; height: 22px; transition: transform var(--t); }
+.aguja-norte { fill: var(--acento-texto); }
+.aguja-sur { fill: var(--borde-fuerte); }
+.brujula.girado { background: var(--acento-suave); }
 
 /* Rutas: la de menor exposición continua y verde, encima; la más corta gris y discontinua, debajo. */
 .ruta-halo { stroke: var(--halo-ruta); }
@@ -438,7 +481,7 @@ select:hover { border-color: var(--texto); }
   border: 3px solid var(--acento-texto); border-radius: 50%; box-shadow: 0 0 0 2px var(--superficie);
   transition: opacity var(--t);
 }
-#mapa:focus-visible ~ .mira, .zona-mapa.con-mira .mira { opacity: 1; }
+[data-entrada="teclado"] #mapa:focus-visible ~ .mira, .zona-mapa.con-mira .mira { opacity: 1; }
 
 .leyenda {
   position: absolute; left: 12px; bottom: 30px; z-index: 600; width: 256px;
@@ -533,7 +576,12 @@ select:hover { border-color: var(--texto); }
   .leyenda { left: auto; right: 10px; top: 10px; bottom: auto; width: 224px; max-height: calc(100% - 64px); }
   .leaflet-bottom { bottom: 16px; }
   .cifras .cifra-principal dd, .cifra-grande { font-size: 2.125rem; }
-  .bloque { padding-top: 20px; }
+  .bloque { padding: 6px 0; }
+  .bloque-nombre { font-size: 1.0625rem; }
+  /* En el celular se gira solo con dos dedos: sin botones de giro. La brújula aparece únicamente
+     cuando el mapa está girado, para poder volver al norte con un toque. */
+  .control-giro button:not(.brujula) { display: none; }
+  .control-giro:has(.brujula:not(.girado)) { display: none; }
   .acerca { width: 100vw; max-width: 100vw; max-height: 100vh; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
 }
 
@@ -557,7 +605,7 @@ select:hover { border-color: var(--texto); }
 
 /* Modo de alto contraste de Windows: se conservan bordes, foco, selección y la escala de riesgo. */
 @media (forced-colors: active) {
-  .punto, .boton-suave, .boton-cabecera, .boton-tema, .cerrar, .desplegar, .plegar, .asa, select, .leyenda, .segmentos, .segmentos label, .interruptor-pista, .tarjeta, .mensaje, .aviso, .limitaciones { border: 1px solid CanvasText; }
+  .control-giro button, .punto, .boton-suave, .boton-cabecera, .boton-tema, .cerrar, .desplegar, .plegar, .asa, select, .leyenda, .segmentos, .segmentos label, .interruptor-pista, .tarjeta, .mensaje, .aviso, .limitaciones { border: 1px solid CanvasText; }
   .segmentos input:checked + label, .punto[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .interruptor-pista::after { background: CanvasText; }
   .escala { forced-color-adjust: none; }
