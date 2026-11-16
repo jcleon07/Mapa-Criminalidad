@@ -1,9 +1,10 @@
 /* Ruta Segura Bogotá: estilos. Sigue DESIGN.md (raíz del repositorio).
 
    - Fondo crema (#FAF7F2), superficies blancas, texto carbón (#2B2A27). Nada de negro puro.
-   - Un solo acento con significado: terracota suave (#E07A4F) para lo importante o nuevo
+   - Un solo acento con significado: verde de seguridad (#3FA66F) para lo importante o seguro
      (ruta de menor exposición, acción principal, selección). Como relleno lleva texto carbón
-     encima; como texto, ícono o foco se usa #A4502C. Gris cálido para lo secundario.
+     encima; como texto, ícono o foco se usa #1E6B45. Gris cálido para lo secundario.
+   - Rojo solo para los avisos de problema (#AE3328), nunca para decorar.
    - Bordes redondeados en una sola escala (8 / 10 / 12 / 20 px). Sombra solo en lo que flota sobre
      el mapa. Íconos de aviso dentro de un círculo de acento suave.
    - Accesibilidad (WCAG 2.2 AA): texto de 14 px o más y contraste de 4,5:1 o más, bordes de
@@ -18,15 +19,17 @@
   --borde: #CFC7BA;            /* contorno suave de botones (los identifica su texto, no el borde) */
   --borde-fuerte: #8C857A;     /* contorno en hover y donde el borde es la única pista (3,65:1) */
   --divisor: #E8E2D8;
-  --acento: #E07A4F;           /* relleno con texto carbón: 4,8:1. Nunca como texto */
-  --acento-hover: #E68C65;
-  --acento-texto: #A4502C;     /* texto, íconos y foco: 5,2:1 sobre crema, 4,6:1 sobre acento-suave */
-  --acento-suave: #FBE6DA;     /* selección, etiquetas y círculo de los íconos */
-  --favorable-suave: #EAEFE6;
-  --favorable-texto: #4E6B45;
-  --sobre-acento: #2B2A27;     /* texto sobre el relleno terracota (4,8:1) */
+  --acento: #3FA66F;           /* verde de seguridad, relleno con texto carbón: 4,7:1. Nunca como texto */
+  --acento-hover: #5DB687;
+  --acento-texto: #1E6B45;     /* texto, íconos y foco: 6,1:1 sobre crema, 5,6:1 sobre acento-suave */
+  --acento-suave: #E2F2E7;     /* selección, etiquetas y círculo de los íconos */
+  --alerta-texto: #AE3328;     /* avisos de problema: 6:1 sobre crema, 5,2:1 sobre alerta-suave */
+  --alerta-suave: #FBE3DF;
+  --favorable-suave: var(--acento-suave);
+  --favorable-texto: var(--acento-texto);
+  --sobre-acento: #2B2A27;     /* texto sobre el relleno verde (4,7:1) */
   --ruta-corta: #8C857A;
-  --ruta-alternativa: #E07A4F;
+  --ruta-alternativa: #3FA66F;  /* 3,05:1 contra el halo blanco */
   --halo-ruta: #FFFFFF;        /* separa las rutas del mapa */
   --mapa-fondo: #EDE8E0;
   --atribucion: rgb(255 255 255 / .9);
@@ -34,7 +37,7 @@
   --velo: rgb(43 42 39 / .35);
   --teselas: grayscale(.85) sepia(.08) contrast(.94) brightness(1.03);
   --flecha-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B675F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
-  --icono-alerta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A4502C' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
+  --icono-alerta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AE3328' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
   --calor-1: #F6B44A;
   --calor-2: #EF7B2D;
   --calor-3: #D7301F;
@@ -71,12 +74,12 @@
   --borde: #3E3B36;
   --borde-fuerte: #857E73;     /* 4:1 */
   --divisor: #34312D;
-  --acento-texto: #F0A07C;     /* 7,6:1 */
-  --acento-suave: #3D2A21;
-  --sobre-acento: #1A1917;     /* 5,9:1 sobre la terracota */
-  --favorable-suave: #26301F;
-  --favorable-texto: #A9C49B;
-  --ruta-corta: #A39C91;       /* 4,3:1 sobre el mapa oscuro */
+  --acento-texto: #7CCB9C;     /* 8,2:1 */
+  --acento-suave: #1E3327;
+  --alerta-texto: #F29386;     /* 7:1 */
+  --alerta-suave: #3A2321;
+  --sobre-acento: #1A1917;     /* 5,8:1 sobre el verde */
+  --ruta-corta: #A39C91;       /* 4,3:1 sobre el mapa oscuro; la verde, 3,8:1 */
   --halo-ruta: #1A1917;
   --mapa-fondo: #262522;
   --atribucion: rgb(35 34 32 / .9);
@@ -84,7 +87,7 @@
   --velo: rgb(0 0 0 / .55);
   --teselas: invert(1) hue-rotate(180deg) grayscale(.9) brightness(.92) contrast(.88);
   --flecha-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ADA69B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
-  --icono-alerta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F0A07C' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
+  --icono-alerta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F29386' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -116,7 +119,7 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
   fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* Foco: anillo terracota oscuro separado del control; sigue el radio del elemento. */
+/* Foco: anillo verde oscuro separado del control; sigue el radio del elemento. */
 :focus-visible { outline: 2px solid var(--acento-texto); outline-offset: 2px; }
 
 .oculto, .definiciones {
@@ -301,7 +304,7 @@ kbd {
 .mensaje { margin-top: 16px; }
 .mensaje::before {
   content: ""; flex: none; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--acento-suave) var(--icono-alerta) center / 18px no-repeat;
+  background: var(--alerta-suave) var(--icono-alerta) center / 18px no-repeat;
 }
 .mensaje strong { display: block; }
 
@@ -335,6 +338,8 @@ kbd {
 .ventaja.costo { background: var(--hundido); color: var(--tenue); }
 .aviso { margin: 0 0 14px; }
 .aviso.favorable .circulo { background: var(--favorable-suave); color: var(--favorable-texto); }
+/* Avisos de problema (y el aviso de limitaciones) en rojo: el verde queda solo para lo seguro. */
+.aviso:not(.favorable) .circulo, .limitaciones .circulo { background: var(--alerta-suave); color: var(--alerta-texto); }
 .calculo { margin-top: 12px; font-size: .875rem; color: var(--tenue); }
 
 /* Muestras de línea: igual que en el mapa (la segura continua, la corta discontinua). */
@@ -416,7 +421,7 @@ select:hover { border-color: var(--texto); }
 .leaflet-top .leaflet-control { margin-top: 12px; }
 .leaflet-top.leaflet-left { transition: top var(--t); }
 
-/* Rutas: la de menor exposición continua y terracota, encima; la más corta gris y discontinua, debajo. */
+/* Rutas: la de menor exposición continua y verde, encima; la más corta gris y discontinua, debajo. */
 .ruta-halo { stroke: var(--halo-ruta); }
 .ruta-corta { stroke: var(--ruta-corta); }
 .ruta-segura { stroke: var(--ruta-alternativa); }
@@ -468,7 +473,7 @@ select:hover { border-color: var(--texto); }
   background: var(--superficie); color: var(--texto); padding: 8px 16px; border-radius: var(--r-pill); box-shadow: var(--sombra);
   font-weight: 600; font-size: .9375rem; max-width: calc(100% - 24px); text-align: center;
 }
-.carga.error { background: var(--acento-suave); color: var(--acento-texto); border-radius: var(--r-md); }
+.carga.error { background: var(--alerta-suave); color: var(--alerta-texto); border-radius: var(--r-md); }
 
 /* ------------------------------------------------------------ acerca de los datos */
 

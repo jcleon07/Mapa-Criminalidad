@@ -5,11 +5,11 @@ import { intensidad } from './riesgo.js';
 
 const LEAFLET_LOCAL = 'vendor/leaflet/leaflet.js';
 const LEAFLET_CDN = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-// DESIGN.md: gris = secundario (la ruta más corta), terracota = importante (la de menor exposición).
+// DESIGN.md: gris = secundario (la ruta más corta), verde = seguro (la de menor exposición).
 // Estos colores son el respaldo: el CSS (.ruta-*) los reemplaza según el tema claro u oscuro.
 // Las dos llevan un contorno negro para separarse de los halos de riesgo y del mapa claro.
 const COLOR_CORTA = '#8C857A';
-const COLOR_ALTERNATIVA = '#E07A4F';
+const COLOR_ALTERNATIVA = '#3FA66F';
 const CONTORNO = '#FFFFFF';   // halo claro que separa la ruta del mapa
 const menosMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -169,7 +169,7 @@ export class Mapa {
 
   /**
    * Dibuja la ruta más corta (gris, discontinua, debajo) y, si aplica, la de menor exposición
-   * (terracota, continua y más gruesa, siempre encima para que nunca se vea gris donde comparten calle).
+   * (verde, continua y más gruesa, siempre encima para que nunca se vea gris donde comparten calle).
    * `libre` son los píxeles que hay que dejar despejados: { izquierda, arriba, derecha, abajo }.
    */
   dibujarRutas(corta, alternativa, libre = {}) {
