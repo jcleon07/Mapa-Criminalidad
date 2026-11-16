@@ -1,0 +1,38 @@
+/* Fuentes de Ruta Segura Bogotá (licencia SIL Open Font License 1.1). Ver DESIGN.md.
+   - Archivo: grotesca pesada; títulos, cifras y todo el texto en negrita.
+   - Questrial: geométrica ligera; texto y rótulos. Solo tiene peso normal.
+   Se cargan de la copia local (vendor/fuentes, la descarga scripts/descargar_datos.py) y, si no
+   está, del CDN de jsDelivr. Sin ninguna de las dos se usan las fuentes del sistema. */
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../vendor/fuentes/archivo-latin-600-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/files/archivo-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../vendor/fuentes/archivo-latin-700-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/files/archivo-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../vendor/fuentes/archivo-latin-800-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/files/archivo-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Questrial";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fuentes/questrial-latin-400-normal.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@fontsource/questrial@5.3.0/files/questrial-latin-400-normal.woff2") format("woff2");
+}

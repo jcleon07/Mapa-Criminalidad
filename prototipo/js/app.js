@@ -5,7 +5,7 @@ import { cargarBase, cargarConfig, Red } from './datos.js';
 import { IndiceDeSectores, distancia } from './geo.js';
 import { cargarLeaflet, Mapa } from './mapa.js';
 import { LimiteDeConsultas, RegistroAnonimo } from './registro.js';
-import { calcularRiesgo, franjaDeMinuto } from './riesgo.js';
+import { calcularRiesgo, etiquetaDeRiesgo, franjaDeMinuto } from './riesgo.js';
 import { ajustarPunto, bordeDeCobertura, calcularRuta, celdasDelCorredor, compararRutas, construirGrafo, minutosDeCaminata, pesosDeTramos } from './rutas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,8 +54,16 @@ function textoFranja(franja) {
 
 // ---------------------------------------------------------------- mensajes y guía
 
-function guia(texto) {
-  $('guia').textContent = texto;
+/** Mensaje de estado del panel. `paso` (1 o 2) muestra en qué paso va la persona. */
+function guia(texto, paso = 0) {
+  $('guia').innerHTML = paso ? `<span class="guia-paso">Paso ${paso} de 2</span> ${escapar(texto)}` : escapar(texto);
+}
+
+/** «2,1 veces el promedio · por encima del promedio» */
+function riesgoEnPalabras(R) {
+  if (!(R > 0)) return etiquetaDeRiesgo(R);
+  const veces = R < 0.1 ? 'menos de 0,1 veces el promedio' : `${decimal.format(R)} veces el promedio`;
+  return `${veces} (${etiquetaDeRiesgo(R)})`;
 }
 
 function mensaje(titular, accion) {
@@ -79,8 +87,8 @@ function cargando(texto, esError = false) {
 
 function actualizarGuia() {
   const { origen, destino } = estado.puntos;
-  if (!origen) guia('Paso 1 de 2: toca el mapa para fijar el origen (A).');
-  else if (!destino) guia('Paso 2 de 2: toca el mapa para fijar el destino (B).');
+  if (!origen) guia('Toca el mapa para fijar el origen (A).', 1);
+  else if (!destino) guia('Toca el mapa para fijar el destino (B).', 2);
 }
 
 // ---------------------------------------------------------------- panel, leyenda y diálogo
@@ -90,7 +98,6 @@ function abrirPanel(abierto) {
   if (panel.dataset.abierto === String(abierto)) return;
   panel.dataset.abierto = String(abierto);
   $('asa').setAttribute('aria-expanded', String(abierto));
-  $('asa').querySelector('.asa-texto').textContent = abierto ? 'Ocultar panel' : 'Ver panel';
   requestAnimationFrame(() => mapa?.redimensionar());
 }
 
@@ -143,6 +150,8 @@ function llenarAcerca() {
     <h3>Qué es el riesgo relativo</h3>
     <p>El riesgo relativo (R) compara los hurtos registrados por metro cuadrado en un sector con el promedio de toda la ciudad
       para el periodo y la franja que elijas. <strong>R = 1 es el promedio de Bogotá</strong>; R = 2 es el doble del promedio y R = 0,5 la mitad.</p>
+    <p>En el panel, R se describe así: <em>por debajo del promedio</em> (menos de 2/3), <em>cerca del promedio</em> (de 2/3 a 1,5),
+      <em>por encima del promedio</em> (de 1,5 a 3) y <em>muy por encima del promedio</em> (más de 3 veces).</p>
     <p class="destacado">Un sector sin casos registrados <strong>no es necesariamente seguro</strong>: puede tener hurtos sin denunciar
       o registrados con un nombre de barrio que no se pudo emparejar.</p>
     <p>El riesgo de una ruta, R(P), suma los metros de cada tramo multiplicados por el R del sector por el que pasa.
@@ -195,6 +204,7 @@ function periodoPorDefecto() {
   const partes = new Intl.DateTimeFormat('en-GB', { timeZone: config.zona_horaria, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
   const valor = (tipo) => Number(partes.find((p) => p.type === tipo).value);
   estado.franja = franjaDeMinuto(valor('hour') * 60 + valor('minute'), config.franjas);
+  estado.porDefecto = { ...estado.periodo, franja: estado.franja };
 }
 
 function leerPeriodo(cambiado) {
@@ -218,8 +228,12 @@ function aplicarPeriodo() {
   mapa.actualizarCalor(sectores, estado.riesgo);
   actualizarLeyenda();
   const { totalRegistrado, casosCiudad } = estado.riesgo;
-  $('total-hurtos').innerHTML = `<strong>${numero.format(totalRegistrado)}</strong> hurtos a personas registrados entre ${mesLargo(periodo.desde)} y ${mesLargo(periodo.hasta)},
-    franja ${escapar(textoFranja(franjaActual()))}. De ellos, ${numero.format(Math.round(casosCiudad))} están ubicados en un sector del mapa.`;
+  $('total-hurtos').innerHTML = `<strong class="cifra-grande">${numero.format(totalRegistrado)}</strong>
+    <span>hurtos a personas registrados entre ${mesLargo(periodo.desde)} y ${mesLargo(periodo.hasta)},
+    franja ${escapar(textoFranja(franjaActual()))}. De ellos, ${numero.format(Math.round(casosCiudad))} están ubicados en un sector del mapa.</span>`;
+  const { porDefecto } = estado;
+  $('restablecer').disabled = periodo.desde === porDefecto.desde && periodo.hasta === porDefecto.hasta && franja === porDefecto.franja;
+  if (estado.puntos.origen || estado.puntos.destino) mostrarPuntos();
   if (estado.puntos.origen && estado.puntos.destino) calcular();
 }
 
@@ -234,7 +248,9 @@ function elegirActivo(tipo) {
 function mostrarPuntos() {
   for (const tipo of ['origen', 'destino']) {
     const punto = estado.puntos[tipo];
-    $(`estado-${tipo}`).textContent = punto ? `Fijado en ${titulo(punto.sector)}` : 'Sin fijar';
+    $(`estado-${tipo}`).textContent = punto
+      ? `Fijado en ${titulo(estado.sectores[punto.sector].n)} · riesgo ${riesgoEnPalabras(estado.riesgo.R[punto.sector])}`
+      : 'Sin fijar';
     if (punto) mapa.ponerPunto(tipo, punto.lat, punto.lon);
     else mapa.quitarPunto(tipo);
   }
@@ -296,7 +312,7 @@ async function fijarPunto(tipo, lat, lon) {
     mensaje(`No hay una calle peatonal a ${maximo} m o menos de ese punto.`, ` Toca más cerca de una calle para fijar el ${NOMBRE[tipo]}.`);
     return;
   }
-  estado.puntos[tipo] = { lat: ajuste.lat, lon: ajuste.lon, sector: sectores[posicion].n };
+  estado.puntos[tipo] = { lat: ajuste.lat, lon: ajuste.lon, sector: posicion };
   if (tipo === 'origen' && !estado.puntos.destino) elegirActivo('destino');
   mostrarPuntos();
   actualizarGuia();
@@ -340,6 +356,7 @@ async function calcular() {
   }
   guia('Calculando rutas…');
   cargando('Calculando rutas…');
+  $('panel').setAttribute('aria-busy', 'true');
   const inicio = performance.now();
   const alfa = config.alfa[config.alfa_por_defecto];
   const margen = Math.max(config.margen_corredor.minimo_m, config.margen_corredor.fraccion * directo);
@@ -349,7 +366,10 @@ async function calcular() {
     // Se busca primero en un corredor entre los dos puntos y, si no hay camino, en uno más ancho.
     for (const ancho of [margen, margen * 3 + 1000]) {
       const grafo = await grafoPara(celdasDelCorredor(estado.red.indice, [origen, destino], ancho));
-      if (turno !== estado.turno) return;
+      if (turno !== estado.turno) {
+        $('panel').removeAttribute('aria-busy');
+        return;
+      }
       const o = ajustarPunto(grafo, origen.lat, origen.lon, config.distancia_ajuste_m);
       const d = ajustarPunto(grafo, destino.lat, destino.lon, config.distancia_ajuste_m);
       if (!o || !d) continue;
@@ -363,11 +383,13 @@ async function calcular() {
     }
   } catch {
     cargando('');
+    $('panel').removeAttribute('aria-busy');
     actualizarGuia();
     mensaje('No pudimos cargar las calles para calcular la ruta.', ' Revisa tu conexión y vuelve a intentarlo.');
     return;
   }
   cargando('');
+  $('panel').removeAttribute('aria-busy');
   const tiempo = Math.round(performance.now() - inicio);
   const base = { periodo_desde: periodo.desde, periodo_hasta: periodo.hasta, franja, nivel: config.alfa_por_defecto, tiempo_calculo_ms: tiempo };
   if (!corta || !alternativa) {
@@ -399,11 +421,16 @@ function tarjeta(clase, nombre, ruta, extra = '') {
       <dl class="cifras">
         <div><dt>Distancia</dt><dd>${metros(ruta.distancia)}</dd></div>
         <div><dt>Tiempo</dt><dd>${minutos(minutosDeCaminata(ruta.distancia, kmh))}</dd></div>
-        <div><dt>Riesgo R(P)</dt><dd>${numero.format(Math.round(ruta.riesgo))}</dd></div>
+        <div><dt>Exposición</dt><dd>${numero.format(Math.round(ruta.riesgo))}</dd></div>
       </dl>
       ${extra}
-      <p class="detalle">Riesgo relativo medio del recorrido: ${decimal.format(medio)} (1 es el promedio de la ciudad).</p>
+      <p class="detalle">Riesgo medio del recorrido: ${riesgoEnPalabras(medio)}.</p>
     </article>`;
+}
+
+function aviso(titular, texto, favorable = false) {
+  return `<div class="aviso${favorable ? ' favorable' : ''}"><span class="rombo" aria-hidden="true"><span>${favorable ? '✓' : '!'}</span></span>
+    <p><strong>${escapar(titular)}</strong> ${escapar(texto)}</p></div>`;
 }
 
 function mostrarResultado() {
@@ -415,14 +442,14 @@ function mostrarResultado() {
   let resumen = '';
 
   if (comparacion.estado === 'excede') {
-    html += `<p class="aviso"><strong>Solo se muestra la ruta más corta.</strong> La alternativa de menor exposición sería ${porcentaje(comparacion.distanciaExtra)} más larga
-      y supera el tope de ${porcentaje(config.tope_distancia)} de distancia extra.</p>`;
-    resumen = 'Solo se muestra la ruta más corta: la alternativa supera el tope de distancia.';
+    html += aviso('Solo se muestra la ruta más corta.', `La ruta de menor exposición sería ${porcentaje(comparacion.distanciaExtra)} más larga
+      y supera el tope de ${porcentaje(config.tope_distancia)} de distancia extra.`);
+    resumen = 'Solo se muestra la ruta más corta: la de menor exposición supera el tope de distancia.';
   } else if (comparacion.estado === 'igual') {
     html += comparacion.sinRiesgo
-      ? '<p class="aviso"><strong>Sin riesgo registrado en la ruta más corta.</strong> No hay hurtos registrados en los sectores por los que pasa, así que no se calcula el riesgo evitado.</p>'
-      : '<p class="aviso"><strong>La ruta más corta ya es la de menor exposición.</strong> No encontramos una alternativa con menos riesgo relativo.</p>';
-    resumen = comparacion.sinRiesgo ? 'Sin riesgo registrado en la ruta más corta.' : 'La ruta más corta ya es la de menor exposición.';
+      ? aviso('Sin hurtos registrados en la ruta más corta.', 'No hay registros en los sectores por los que pasa, así que no se calcula el riesgo evitado. Eso no significa que sea segura.')
+      : aviso('La ruta más corta ya es la de menor exposición.', 'No encontramos otra ruta con menos riesgo relativo.', true);
+    resumen = comparacion.sinRiesgo ? 'Sin hurtos registrados en la ruta más corta.' : 'La ruta más corta ya es la de menor exposición.';
   }
 
   html += tarjeta('corta', 'Ruta más corta', corta);
@@ -434,11 +461,11 @@ function mostrarResultado() {
         <span class="ventaja">Evita ${porcentaje(comparacion.riesgoEvitado)} del riesgo</span>
         <span class="ventaja costo">${porcentaje(comparacion.distanciaExtra)} más de distancia (${metros(metrosExtra)}, ${minutos(minutosExtra)})</span>
       </p>`;
-    html += tarjeta('alternativa', 'Menor exposición al riesgo', alternativa, ventajas);
-    resumen = `La alternativa evita ${porcentaje(comparacion.riesgoEvitado)} del riesgo con ${porcentaje(comparacion.distanciaExtra)} más de distancia.`;
+    html += tarjeta('alternativa', 'Ruta de menor exposición', alternativa, ventajas);
+    resumen = `Menor exposición: evita ${porcentaje(comparacion.riesgoEvitado)} del riesgo con ${porcentaje(comparacion.distanciaExtra)} más de distancia.`;
   }
   html += `<p class="calculo">Calculado en ${numero.format(tiempo)} ms con los registros de ${mesCorto(periodo.desde)} a ${mesCorto(periodo.hasta)}, franja ${escapar(textoFranja(franjaActual()))}.
-    R(P) suma los metros de cada tramo por su riesgo relativo.</p>`;
+    La exposición R(P) suma los metros de cada tramo multiplicados por su riesgo relativo: a menor valor, menos exposición.</p>`;
 
   $('rutas').innerHTML = html;
   $('bloque-rutas').hidden = false;
@@ -489,6 +516,13 @@ function conectarEventos() {
       });
     }
   }
+  $('restablecer').addEventListener('click', () => {
+    const { porDefecto } = estado;
+    estado.periodo = { desde: porDefecto.desde, hasta: porDefecto.hasta };
+    estado.franja = porDefecto.franja;
+    mostrarPeriodo();
+    aplicarPeriodo();
+  });
   $('franjas').addEventListener('change', () => {
     leerPeriodo('franja');
     aplicarPeriodo();

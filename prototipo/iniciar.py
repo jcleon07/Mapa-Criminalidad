@@ -56,6 +56,9 @@ def main():
         if codigo != 0 and celdas:
             print("\nLa descarga de calles quedó incompleta; se sigue con las zonas ya descargadas.")
 
+    if not (RAIZ / "vendor" / "fuentes" / "questrial-latin-400-normal.woff2").exists() or not (RAIZ / "vendor" / "leaflet").exists():
+        ejecutar("descargar_datos.py", "--sin-osm")   # recursos de la interfaz que falten (no repite lo ya descargado)
+
     indice = DATOS / "red" / "indice.json"
     if args.actualizar or mas_nuevo([crudos / "sectores.geojson", *celdas], indice if celdas else DATOS / "sectores.json"):
         if ejecutar("construir_datos.py") != 0:

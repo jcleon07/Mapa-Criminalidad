@@ -89,6 +89,18 @@ export function riesgoDeTramo(R, sector, vecino) {
   return vecino >= 0 ? Math.max(R[sector], R[vecino]) : R[sector];
 }
 
+/**
+ * Descripción en palabras de un valor de R, relativa al promedio de la ciudad (R = 1).
+ * Los cortes son simétricos en escala multiplicativa: de 2/3 a 1,5 veces se considera cerca del promedio.
+ */
+export function etiquetaDeRiesgo(R) {
+  if (!(R > 0)) return 'sin hurtos registrados';
+  if (R < 2 / 3) return 'por debajo del promedio';
+  if (R <= 1.5) return 'cerca del promedio';
+  if (R <= 3) return 'por encima del promedio';
+  return 'muy por encima del promedio';
+}
+
 /** Franja que corresponde a un minuto del día (las franjas pueden cruzar la medianoche). */
 export function franjaDeMinuto(minuto, franjas) {
   const minutos = (texto) => {

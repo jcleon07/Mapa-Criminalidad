@@ -13,7 +13,7 @@ python iniciar.py
 
 `iniciar.py` hace lo que falte y abre la aplicación en `http://localhost:8000`:
 
-1. **Descarga** sectores catastrales y localidades (Catastro Distrital), Leaflet y las calles de OpenStreetMap. La primera vez baja la zona piloto (Teusaquillo y alrededores, unos minutos).
+1. **Descarga** sectores catastrales y localidades (Catastro Distrital), Leaflet, las fuentes y las calles de OpenStreetMap. La primera vez baja la zona piloto (Teusaquillo y alrededores, unos minutos).
 2. **Construye** los sectores y la red peatonal que lee la aplicación.
 3. **Carga** la base DIJIN de hurto a personas (`580 VARIOS DELITOS BOGOT.xlsb`, que busca en esta carpeta y en las dos superiores) y la empareja con los sectores.
 4. **Sirve** la aplicación.
@@ -51,16 +51,21 @@ Mientras la red de calles no cubra toda la ciudad, el mapa marca con línea punt
 | RNF_03 | Atribución © OpenStreetMap contributors y fuentes con sus condiciones | Mapa y panel "Acerca de los datos" |
 | RNF_04 | Lenguaje neutral y aviso de limitaciones siempre visible | Franja amarilla superior y textos de la interfaz |
 | RNF_05 | Pantallas desde 360 px | `css/estilos.css` |
-| RNF_06 | Teclado, contraste y escala distinguible con daltonismo | Tecla O y D en el mapa, foco visible, un solo tono para el riesgo, rutas con trazo distinto |
+| RNF_06 | Teclado, contraste y escala distinguible con daltonismo | Ver `ACCESIBILIDAD.md`: WCAG 2.2 AA, foco doble visible, escala de riesgo de luminosidad continua, rutas con trazo distinto |
 | RNF_07 | Valores iguales al cálculo manual; la alternativa nunca con más riesgo | `pruebas/riesgo.test.js`, `pruebas/rutas.test.js` |
 
 Las historias SHOULD y COULD (búsqueda por dirección, ubicación actual, niveles de aversión, rutas favoritas) no están en este prototipo.
+
+## Identidad visual y accesibilidad
+
+El diseño sigue `DESIGN.md` (raíz del repositorio): fondo blanco, un solo acento naranja con significado y líneas de 1 px en lugar de cajas. `ACCESIBILIDAD.md` trae la revisión WCAG 2.2 AA y la evaluación con las 10 heurísticas de Nielsen.
 
 ## Estructura
 
 ```
 prototipo/
   index.html, css/, js/      interfaz (módulos: datos, riesgo, rutas, mapa, registro, app)
+  vendor/                    Leaflet y fuentes (se descargan)
   config.json                parámetros del glosario: α, TOPE_DIST, franjas, distancia de ajuste, velocidad...
   iniciar.py                 prepara los datos y abre la aplicación
   scripts/                   descarga, construcción de datos, carga de hurtos y servidor local

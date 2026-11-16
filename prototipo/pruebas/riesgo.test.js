@@ -88,3 +88,13 @@ test('franjas del glosario: día 06:00-17:59, noche 18:00-05:59', () => {
   assert.equal(franjaDeMinuto(0, franjas), 'noche');
   assert.equal(franjaDeMinuto(5 * 60 + 59, franjas), 'noche');
 });
+
+test('descripción en palabras de R, simétrica alrededor del promedio', async () => {
+  const { etiquetaDeRiesgo } = await import('../js/riesgo.js');
+  assert.equal(etiquetaDeRiesgo(0), 'sin hurtos registrados');
+  assert.equal(etiquetaDeRiesgo(0.5), 'por debajo del promedio');
+  assert.equal(etiquetaDeRiesgo(2 / 3), 'cerca del promedio');
+  assert.equal(etiquetaDeRiesgo(1.5), 'cerca del promedio');
+  assert.equal(etiquetaDeRiesgo(1.51), 'por encima del promedio');
+  assert.equal(etiquetaDeRiesgo(3.2), 'muy por encima del promedio');
+});

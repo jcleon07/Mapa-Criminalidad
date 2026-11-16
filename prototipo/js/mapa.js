@@ -5,8 +5,12 @@ import { intensidad } from './riesgo.js';
 
 const LEAFLET_LOCAL = 'vendor/leaflet/leaflet.js';
 const LEAFLET_CDN = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-const COLOR_CORTA = '#0072b2';
-const COLOR_ALTERNATIVA = '#008f6b';
+// DESIGN.md: gris = secundario (la ruta más corta), naranja = importante (la de menor exposición).
+// Las dos llevan un contorno negro para separarse de los halos de riesgo y del mapa claro.
+const COLOR_CORTA = '#828282';
+const COLOR_ALTERNATIVA = '#FF8E4F';
+const CONTORNO = '#000000';
+const menosMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function cargarScript(src) {
   return new Promise((resolver, rechazar) => {
@@ -51,14 +55,22 @@ export class Mapa {
       maxBounds: opciones.limites,
       maxBoundsViscosity: 0.8,
       keyboardPanDelta: 120,
+      zoomControl: false,
+      zoomAnimation: !menosMovimiento(),
+      fadeAnimation: !menosMovimiento(),
     });
+    // Botones de zoom con nombres en español (los de Leaflet vienen en inglés).
+    L.control.zoom({ zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(this.mapa);
     this.mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
     const teselas = L.tileLayer(opciones.teselas, {
       maxZoom: opciones.zoom_maximo,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     }).addTo(this.mapa);
-    this.mapa.attributionControl.addAttribution('Catastro Distrital (UAECD)');
-    this.mapa.attributionControl.addAttribution('DIJIN, Policía Nacional');
+    // En pantallas angostas la atribución se abrevia para no tapar el mapa; el detalle está en "Acerca de los datos".
+    const angosta = window.matchMedia('(max-width: 480px)').matches;
+    if (angosta) this.mapa.attributionControl.setPrefix(false);
+    this.mapa.attributionControl.addAttribution(angosta ? 'UAECD' : 'Catastro Distrital (UAECD)');
+    this.mapa.attributionControl.addAttribution(angosta ? 'DIJIN' : 'DIJIN, Policía Nacional');
     let fallos = 0;
     teselas.on('tileerror', () => {
       fallos += 1;
@@ -164,16 +176,17 @@ export class Mapa {
     const base = { renderer: this.pintorRutas, interactive: false, lineJoin: 'round' };
     const lineas = [corta, alternativa].filter(Boolean).map((ruta) => aPares(ruta.linea));
     for (const pares of lineas) {
-      L.polyline(pares, { ...base, color: '#ffffff', weight: 11, opacity: 0.95 }).addTo(this.capaRutas);
+      L.polyline(pares, { ...base, color: CONTORNO, weight: 12, opacity: 1 }).addTo(this.capaRutas);
     }
     L.polyline(lineas[0], { ...base, color: COLOR_CORTA, weight: 7, opacity: 1 }).addTo(this.capaRutas);
     if (lineas[1]) {
-      L.polyline(lineas[1], { ...base, color: COLOR_ALTERNATIVA, weight: 4.5, opacity: 1, dashArray: '11 8', lineCap: 'butt' }).addTo(this.capaRutas);
+      L.polyline(lineas[1], { ...base, color: COLOR_ALTERNATIVA, weight: 5, opacity: 1, dashArray: '12 7', lineCap: 'butt' }).addTo(this.capaRutas);
     }
     this.mapa.fitBounds(L.latLngBounds(lineas.flat()), {
       paddingTopLeft: [40 + (libre.izquierda || 0), 40 + (libre.arriba || 0)],
       paddingBottomRight: [40 + (libre.derecha || 0), 40 + (libre.abajo || 0)],
       maxZoom: 17,
+      animate: !menosMovimiento(),
     });
   }
 
@@ -184,7 +197,7 @@ export class Mapa {
   /** Marca con una línea punteada el borde de la zona que tiene red de calles cargada. */
   mostrarCobertura(segmentos) {
     this.L.polyline(segmentos, {
-      renderer: this.pintorRutas, interactive: false, color: '#16202e', weight: 2, opacity: 0.75, dashArray: '3 7',
+      renderer: this.pintorRutas, interactive: false, color: '#000000', weight: 2.5, opacity: 0.85, dashArray: '3 7',
     }).addTo(this.mapa);
   }
 }

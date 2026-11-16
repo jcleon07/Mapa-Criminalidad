@@ -5,7 +5,7 @@ Solo usa la biblioteca estándar de Python (3.8 o superior). Descarga:
 
   1. Sectores catastrales (Catastro Distrital, UAECD)  -> datos/crudos/sectores.geojson
   2. Localidades (Catastro Distrital, UAECD)           -> datos/crudos/localidades.geojson
-  3. Leaflet 1.9.4 (para no depender de un CDN)        -> vendor/leaflet/
+  3. Leaflet 1.9.4 y las fuentes tipográficas          -> vendor/leaflet/ y vendor/fuentes/
   4. Vías de OpenStreetMap (API Overpass), por celdas  -> datos/crudos/osm/c_<fila>_<col>.json
 
 La descarga de OpenStreetMap se puede interrumpir (Ctrl+C) y reanudar: las
@@ -16,6 +16,7 @@ Uso:
     python scripts/descargar_datos.py                 # toda Bogotá urbana
     python scripts/descargar_datos.py --zona piloto   # solo Teusaquillo y alrededores
     python scripts/descargar_datos.py --forzar        # vuelve a descargar todo
+    python scripts/descargar_datos.py --sin-osm       # solo sectores, localidades, Leaflet y fuentes
 """
 import argparse
 import json
@@ -47,6 +48,15 @@ LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/"
 ARCHIVOS_LEAFLET = [
     "leaflet.js", "leaflet.css", "images/marker-icon.png", "images/marker-icon-2x.png",
     "images/marker-shadow.png", "images/layers.png", "images/layers-2x.png",
+]
+
+# Fuentes (SIL Open Font License 1.1), publicadas por Fontsource en jsDelivr.
+FUENTES = "https://cdn.jsdelivr.net/npm/@fontsource/{paquete}@5.3.0/files/{archivo}"
+ARCHIVOS_FUENTES = [
+    ("archivo", "archivo-latin-600-normal.woff2"),
+    ("archivo", "archivo-latin-700-normal.woff2"),
+    ("archivo", "archivo-latin-800-normal.woff2"),
+    ("questrial", "questrial-latin-400-normal.woff2"),
 ]
 
 CELDA = 0.05                      # tamaño de la celda de descarga, en grados
@@ -119,6 +129,20 @@ def descargar_leaflet(forzar):
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_bytes(pedir_con_reintentos(LEAFLET + nombre, espera=60))
     decir("   Leaflet 1.9.4 en vendor/leaflet")
+
+
+def descargar_fuentes(forzar):
+    carpeta = RAIZ / "vendor" / "fuentes"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    for paquete, archivo in ARCHIVOS_FUENTES:
+        destino = carpeta / archivo
+        if destino.exists() and not forzar:
+            continue
+        datos = pedir_con_reintentos(FUENTES.format(paquete=paquete, archivo=archivo), espera=60)
+        if not datos.startswith(b"wOF2"):
+            raise ValueError(f"{archivo} no es una fuente WOFF2")
+        destino.write_bytes(datos)
+    decir("   Archivo y Questrial en vendor/fuentes")
 
 
 # ---------------------------------------------------------------- OpenStreetMap
@@ -248,11 +272,15 @@ def main():
     sectores = descargar_capa(URL_SECTORES, "SCACODIGO,SCANOMBRE,SCATIPO", CRUDOS / "sectores.geojson", args.forzar)
     decir("2/4 Localidades (Catastro Distrital)")
     descargar_capa(URL_LOCALIDADES, "LOCCODIGO,LOCNOMBRE", CRUDOS / "localidades.geojson", args.forzar)
-    decir("3/4 Leaflet")
+    decir("3/4 Leaflet y fuentes")
     try:
         descargar_leaflet(args.forzar)
     except Exception as error:  # la aplicación puede cargar Leaflet desde el CDN
         decir(f"   no se pudo descargar Leaflet ({error}); la aplicación usará el CDN")
+    try:
+        descargar_fuentes(args.forzar)
+    except Exception as error:  # la aplicación puede cargar las fuentes desde el CDN
+        decir(f"   no se pudieron descargar las fuentes ({error}); la aplicación usará el CDN")
     if args.sin_osm:
         decir("4/4 OpenStreetMap: omitido (--sin-osm)")
     else:
