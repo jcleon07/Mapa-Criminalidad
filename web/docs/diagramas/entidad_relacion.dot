@@ -1,0 +1,64 @@
+// Modelo entidad-relación de Ruta Segura Bogotá (tema D), según el Hito 2.
+// Verde: implementadas en Supabase (PostgreSQL + PostGIS). Gris punteado: arquitectura objetivo.
+digraph ER {
+  graph [rankdir=TB, fontname="Liberation Sans", fontsize=15, nodesep=0.45, ranksep=0.75, pad=0.15, newrank=true]
+  node  [shape=plaintext, fontname="Liberation Sans", fontsize=14]
+  edge  [fontname="Liberation Sans", fontsize=13, color="#6F6A60", fontcolor="#3B3934", arrowhead=crowodot, arrowtail=teetee, dir=both, penwidth=1.2]
+
+  fuente_corte [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#3FA66F" BGCOLOR="#FFFFFF">
+    <TR><TD COLSPAN="2" BGCOLOR="#E6F4EC"><B>fuente_corte</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_fuente</TD><TD ALIGN="RIGHT"><B>PK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">nombre_fuente</TD><TD ALIGN="RIGHT"><B>UK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">fecha_corte</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">total_registros_cargados</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">detalle (jsonb)</TD><TD></TD></TR></TABLE>>]
+  barrio [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#3FA66F" BGCOLOR="#FFFFFF">
+    <TR><TD COLSPAN="2" BGCOLOR="#E6F4EC"><B>barrio</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_barrio</TD><TD ALIGN="RIGHT"><B>PK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">codigo_barrio</TD><TD ALIGN="RIGHT"><B>UK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">nombre_barrio</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">codigo_localidad</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">area_m2</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">geometria_poligono</TD><TD></TD></TR></TABLE>>]
+  nodo_vial [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#3FA66F" BGCOLOR="#FFFFFF">
+    <TR><TD COLSPAN="2" BGCOLOR="#E6F4EC"><B>nodo_vial</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_nodo</TD><TD ALIGN="RIGHT"><B>PK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_osm_nodo</TD><TD ALIGN="RIGHT"><B>UK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">geometria_punto</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">celda</TD><TD></TD></TR></TABLE>>]
+  reporte [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#8C857A" BGCOLOR="#FAF9F6" STYLE="dashed">
+    <TR><TD COLSPAN="2" BGCOLOR="#ECE9E2"><B>reporte_fuente_barrio</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_fuente</TD><TD ALIGN="RIGHT"><B>PK, FK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_barrio</TD><TD ALIGN="RIGHT"><B>PK, FK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">registros_procesados</TD><TD></TD></TR>
+    <TR><TD COLSPAN="2"><FONT COLOR="#6F6A60"><I>arquitectura objetivo</I></FONT></TD></TR></TABLE>>]
+  estadistica [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#3FA66F" BGCOLOR="#FFFFFF">
+    <TR><TD COLSPAN="2" BGCOLOR="#E6F4EC" CELLPADDING="7"><B>estadistica_hurto_barrio</B>&#160;</TD></TR>
+    <TR><TD ALIGN="LEFT">id_barrio</TD><TD ALIGN="RIGHT"><B>PK, FK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">franja_horaria</TD><TD ALIGN="RIGHT"><B>PK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">mes</TD><TD ALIGN="RIGHT"><B>PK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">conteo_hechos</TD><TD></TD></TR></TABLE>>]
+  segmento_vial [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#3FA66F" BGCOLOR="#FFFFFF">
+    <TR><TD COLSPAN="2" BGCOLOR="#E6F4EC"><B>segmento_vial</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_segmento</TD><TD ALIGN="RIGHT"><B>PK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_barrio</TD><TD ALIGN="RIGHT"><B>FK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_barrio_vecino</TD><TD ALIGN="RIGHT"><B>FK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_nodo_origen</TD><TD ALIGN="RIGHT"><B>FK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">id_nodo_destino</TD><TD ALIGN="RIGHT"><B>FK</B></TD></TR>
+    <TR><TD ALIGN="LEFT">longitud_metros</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">geometria_linea</TD><TD></TD></TR></TABLE>>]
+  consulta [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#3FA66F" BGCOLOR="#FFFFFF">
+    <TR><TD COLSPAN="2" BGCOLOR="#E6F4EC"><B>consulta</B> <FONT COLOR="#555555">(anónima, sin relaciones)</FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">id <B>PK </B>· fecha · periodo_desde · periodo_hasta</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">franja · nivel · distancias · riesgos</TD><TD></TD></TR>
+    <TR><TD ALIGN="LEFT">tiempo_calculo_ms · resultado · fuente_datos</TD><TD></TD></TR></TABLE>>]
+
+  { rank=same; fuente_corte; barrio; nodo_vial }
+  { rank=same; reporte; estadistica; segmento_vial }
+  fuente_corte -> reporte [label="  reporta", style=dashed]
+  barrio -> reporte [label="cubierto en", style=dashed]
+  barrio -> estadistica [label="  tiene"]
+  barrio -> segmento_vial [label="contiene"]
+  nodo_vial -> segmento_vial [label="  origen y\n  destino"]
+  estadistica -> consulta [style=invis]
+}

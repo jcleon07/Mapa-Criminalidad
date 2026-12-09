@@ -153,3 +153,42 @@ Fase 5 cerrada (2026-12-09).
 | Cambio | Motivo |
 |---|---|
 | `INSTALACION_Y_DESPLIEGUE.md`, `SERVICIOS_LIMITES_PRECIOS.md`, `PARA_TEMA_B_ENDPOINTS_Y_TABLAS.md` y `PARA_TEMA_A_Y_DECLARACION_IA.md` se unieron en `docs/ENTREGA_TEMA_D_EQUIPO.md` (una sección por tema), sin cambiar el contenido; referencias actualizadas en `dossier_1_4.md` y `README.md`. | Pedido del responsable: un solo documento para los demás temas. |
+
+### Sección 1.4 resumida y figuras legibles (2026-12-09)
+
+| Cambio | Motivo |
+|---|---|
+| Google Doc de la sección 1.4 resumido de 10 a 4 páginas (unas 940 palabras): seis secciones, dos figuras y cuatro tablas cortas; el resto queda en `API.md` y `ENTREGA_TEMA_D_EQUIPO.md`. | Pedido del responsable: más corto y sin relleno. |
+| Figuras de arquitectura y entidad-relación rehechas con Graphviz (`diagramas/*.dot`): letra de 8,5 a 9,5 pt al ancho de la página (antes ~4 pt). | Las figuras no se leían. |
+
+## Fase 6 — Tablas del Hito 2 en la base y uso desde la web (2026-12-09)
+
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `backend/sql/esquema_mapa.sql` | Tablas `fuente_corte`, `barrio`, `nodo_vial`, `segmento_vial` y `estadistica_hurto_barrio` con PostGIS, restricciones, seguridad por filas sin políticas y sin permisos públicos. Funciones `datos_sectores`, `datos_hurtos`, `red_indice` y `red_celdas`, que devuelven el mismo JSON que los archivos del ETL, y funciones de carga por lotes. | Pedido del responsable: que la base sea fiel al Hito 2 y que la web la use. |
+| (mismo) | Cambios frente al Hito 2: el mes en la clave de `estadistica_hurto_barrio`; `conteo_hechos` numérico (hay conteos fraccionarios: 6229 de 84 917); sin `indice_riesgo`; `id_osm_way` no único; `id_barrio_vecino` (HU_02d); `codigo_localidad` puede ir vacío (un sector rural). | La aplicación filtra por periodo; R depende de la elección de la persona; los datos reales lo exigen (lo encontró la primera carga). |
+| `backend/etl/cargar_supabase.py` | Sube los datos del ETL a Supabase por lotes (RPC con la clave secreta, desde variables de entorno) y verifica que la base devuelva exactamente lo mismo que `frontend/datos/`. Muestra el espacio ocupado. | Cargar y comprobar sin pasos manuales. |
+| `backend/etl/construir_datos.py` | Escribe también `datos/red_osm.json` (id de OSM de cada nodo y vía de cada tramo, con su nombre), ignorado por git. | Llenar `id_osm_nodo`, `id_osm_way` y `nombre_calle` del modelo. |
+| `backend/api/datos.py`, `manejador.py`, `servidor.py`, `configuracion.py` | `GET /api/datos/sectores`, `/api/datos/hurtos`, `/api/red/indice` y `POST /api/red/celdas` (un lote por consulta, claves en el cuerpo). Caché en memoria con precarga de toda la red al arrancar, gzip, `X-Origen-Datos` y `DATOS_MAPA`. | Que la web lea la base sin gastar el límite de 60/min y sin que cada consulta espere a la base. |
+| `frontend/js/servicios/carga.js`, `app.js`, `estado.js`, `interfaz/acerca.js`, `config.json` | La web pide los datos a la API; si no responde en 4 s (o 5 s las celdas), usa los archivos del sitio estático el resto de la sesión. «Acerca de los datos» dice de dónde se cargaron. | Restricción: con el servidor dormido o caído la web sigue calculando rutas. |
+| `frontend/js/servicios/registro.js`, `backend/api/validacion.py`, `backend/sql/esquema.sql`, `medicion.sql` | Columna `fuente_datos` (supabase o archivos) en `consulta` y RNF_01 separado por origen. | Medir con honestidad el efecto de leer de la base. |
+| `pruebas/backend/prueba_datos_mapa.py`, `pruebas/frontend/carga.test.js`, `pruebas/sql/` | 16 pruebas de backend y 8 de frontend nuevas; imitación mínima de PostGIS para probar el SQL en un PostgreSQL local; imitación local de la API REST de Supabase para la prueba de punta a punta. | No hay acceso a Supabase desde el entorno del asistente. |
+| `pruebas/despliegue/verificar_despliegue.py`, `pruebas/carga/latencia_render.py` | Revisan los datos desde la base (iguales a los archivos, origen supabase, sin acceso con la clave publicable) y miden los tiempos de la base frente al sitio estático. | Verificar y medir en producción. |
+
+Resultados en el entorno del asistente (PostgreSQL 16 local con la imitación de PostGIS, no Supabase):
+
+- Carga completa en 19 s; verificación: sectores, hurtos e índice iguales y 215 de 215 celdas iguales.
+- Espacio: 134 MB con índices (la imitación guarda la geometría como GeoJSON; en Supabase lo mide la carga).
+- `red_celdas` para las 20 celdas más densas: 1,4 s; por eso la API precarga toda la red al arrancar (7,2 s en local).
+- Prueba en navegador (Chrome) contra esa base: datos y celdas desde la base, ruta calculada en 220 ms con la red precargada; con la base apagada, la web usó los archivos y calculó la ruta (175 ms).
+- 72 pruebas del backend (1 omitida sin PostgreSQL) y 37 del frontend pasan.
+
+No probado todavía: Supabase real con PostGIS, Render y tiempos en producción. Quedan para cuando el responsable cargue la base y despliegue (pasos en `ENTREGA_TEMA_D_EQUIPO.md`, 2.4.1).
+
+### Primera carga en Supabase (2026-12-09)
+
+| Resultado o cambio | Motivo |
+|---|---|
+| Carga completa en Supabase en 119 s (550 000 filas); `sectores.json` y `hurtos.json` iguales. | Primera prueba contra PostGIS real, ejecutada por el responsable. |
+| `red_indice` falló con «canceling statement due to statement timeout» (código 57014). | Supabase limita el tiempo de cada consulta de la API; la función cruzaba tramos con nodos sobre tablas recién cargadas y sin estadísticas. En el PostgreSQL local tardaba 0,5 s, por eso no se vio antes. |
+| `red_indice` y `red_celdas` cuentan y filtran los tramos por rango de `id_nodo_origen` (los nodos de una celda son consecutivos), sin cruzar tablas; nueva función `analizar_datos_mapa()` (ANALYZE) que la carga ejecuta antes de verificar; celdas de 8 en 8 en la verificación y en la API. | En local: `red_indice` de 0,53 s a 0,15 s; 20 celdas densas de 1,4 s a 0,9 s; la prueba completa pasa con un límite de 3 s por consulta. |

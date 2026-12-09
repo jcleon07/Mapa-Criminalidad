@@ -2,7 +2,7 @@
 
 Se ejecuta desde tu computador (solo biblioteca estándar), desde la carpeta web/:
 
-    python pruebas/despliegue/verificar_despliegue.py            # revisiones básicas
+    python pruebas/despliegue/verificar_despliegue.py            # revisiones básicas (incluye los datos del mapa)
     python pruebas/despliegue/verificar_despliegue.py --limite   # además prueba el límite de 60/min
                                                                  # (deja tu IP bloqueada 1 minuto)
 
@@ -128,8 +128,41 @@ def main():
         except urllib.error.HTTPError as e:
             codigo = e.code
         revisar("la clave publicable no puede escribir en la tabla", codigo in (401, 403), str(codigo))
+        for tabla in ("barrio", "nodo_vial", "segmento_vial", "estadistica_hurto_barrio", "fuente_corte"):
+            codigo, _, cuerpo, _ = pedir(f"{url_base}/rest/v1/{tabla}?limit=1", encabezados=clave)
+            revisar(f"la clave publicable no puede leer {tabla}", codigo in (401, 403) or cuerpo.strip() == "[]", f"{codigo}")
+        codigo, _, cuerpo, _ = pedir(f"{url_base}/rest/v1/rpc/red_indice", "POST", {**clave, "Content-Type": "application/json"})
+        revisar("la clave publicable no puede ejecutar las funciones de datos", codigo in (401, 403, 404), str(codigo))
     else:
         print("     (seguridad por filas no revisada: faltan SUPABASE_URL y SUPABASE_CLAVE_PUBLICABLE)")
+
+    print("\n4b. Datos del mapa desde la base (tablas barrio, nodo_vial, segmento_vial, estadistica_hurto_barrio)")
+    codigo, _, cuerpo, _ = pedir(f"{API}/api/salud")
+    contadas += 1
+    origen = json.loads(cuerpo).get("datos") if codigo == 200 else None
+    revisar("la API lee los datos del mapa de Supabase", origen == "supabase", f"datos = {origen}")
+    for ruta, archivo in (("/api/datos/sectores", "sectores.json"), ("/api/datos/hurtos", "hurtos.json"),
+                          ("/api/red/indice", "red/indice.json")):
+        codigo, enc, cuerpo, segundos = pedir(f"{API}{ruta}", encabezados={"Origin": web})
+        contadas += 1
+        local = json.loads((RAIZ / "frontend" / "datos" / archivo).read_text(encoding="utf-8"))
+        igual = codigo == 200 and json.loads(cuerpo) == local
+        revisar(f"{ruta} igual a frontend/datos/{archivo} y desde Supabase", igual and enc.get("X-Origen-Datos") == "supabase",
+                f"{codigo}, origen {enc.get('X-Origen-Datos')}, {segundos:.1f} s")
+    indice = json.loads((RAIZ / "frontend" / "datos" / "red" / "indice.json").read_text(encoding="utf-8"))
+    claves = sorted(indice["celdas"])[:3]
+    peticion = urllib.request.Request(f"{API}/api/red/celdas", data=json.dumps({"claves": claves}).encode("utf-8"), method="POST",
+                                      headers={"Content-Type": "application/json", "Origin": web, "User-Agent": "verificar-despliegue"})
+    try:
+        with urllib.request.urlopen(peticion, timeout=60) as r:
+            celdas = json.loads(r.read().decode("utf-8"))
+            codigo = r.status
+    except urllib.error.HTTPError as e:
+        celdas, codigo = {}, e.code
+    contadas += 1
+    iguales = all(celdas.get(c) == json.loads((RAIZ / "frontend" / "datos" / "red" / f"c_{c}.json").read_text(encoding="utf-8"))
+                  for c in claves)
+    revisar("POST /api/red/celdas devuelve las mismas celdas que los archivos", codigo == 200 and iguales, str(codigo))
 
     if args.limite:
         print("\n5. Límite de 60 solicitudes por minuto, cambiando el encabezado falso en cada una")

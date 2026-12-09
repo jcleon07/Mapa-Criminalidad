@@ -24,8 +24,13 @@ create table if not exists public.consulta (
   distancia_alternativa_m integer check (distancia_alternativa_m between 0 and 10000000),
   riesgo_alternativa      integer check (riesgo_alternativa between 0 and 10000000),
   tiempo_calculo_ms       integer check (tiempo_calculo_ms between 0 and 10000000),
-  resultado               text not null check (resultado ~ '^[A-Za-z0-9_-]{1,40}$')
+  resultado               text not null check (resultado ~ '^[A-Za-z0-9_-]{1,40}$'),
+  fuente_datos            text check (fuente_datos in ('supabase', 'archivos'))
 );
+
+-- Columna agregada al integrar las tablas del mapa (2026-12-09). En una base creada antes, la agrega aquí.
+alter table public.consulta add column if not exists fuente_datos text
+  check (fuente_datos in ('supabase', 'archivos'));
 
 comment on table public.consulta is
   'Registro anónimo de cada consulta de rutas (HU_02e). Sin coordenadas, direcciones ni IP (RNF_02).';
@@ -39,6 +44,7 @@ comment on column public.consulta.riesgo_corta is 'Exposición R(P) de la ruta m
 comment on column public.consulta.distancia_alternativa_m is 'Distancia de la ruta de menor exposición, en metros.';
 comment on column public.consulta.riesgo_alternativa is 'Exposición R(P) de la ruta de menor exposición.';
 comment on column public.consulta.tiempo_calculo_ms is 'Tiempo que tardó el navegador en calcular las rutas (RNF_01).';
+comment on column public.consulta.fuente_datos is 'De dónde cargó la web los datos del mapa: supabase (API) o archivos (respaldo).';
 comment on column public.consulta.resultado is 'ok, sin_alternativa, alternativa_excede_tope o el tipo de error (error_*).';
 
 -- Índice para consultar por fecha (informes y medición de RNF_01 por periodo).

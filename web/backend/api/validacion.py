@@ -15,8 +15,9 @@ CAMPOS = {
     "periodo_desde": TEXTO(7), "periodo_hasta": TEXTO(7), "franja": TEXTO(20), "nivel": TEXTO(20),
     "distancia_corta_m": ENTERO, "riesgo_corta": ENTERO,
     "distancia_alternativa_m": ENTERO, "riesgo_alternativa": ENTERO,
-    "tiempo_calculo_ms": ENTERO, "resultado": TEXTO(40),
+    "tiempo_calculo_ms": ENTERO, "resultado": TEXTO(40), "fuente_datos": TEXTO(20),
 }
+ORIGENES_DE_DATOS = {"supabase", "archivos"}   # de dónde cargó la web los datos del mapa
 
 
 def validar(datos):
@@ -39,6 +40,8 @@ def validar(datos):
                 return None, f"El campo {campo} no es válido."
         elif not regla["minimo"] <= valor <= regla["maximo"]:
             return None, f"El campo {campo} está fuera de rango."
+        if campo == "fuente_datos" and valor not in ORIGENES_DE_DATOS:
+            return None, "El campo fuente_datos debe ser supabase o archivos."
         if campo.startswith("periodo_") and not MES.match(valor):
             return None, f"El campo {campo} debe tener la forma AAAA-MM."
         entrada[campo] = round(valor) if isinstance(valor, float) else valor   # la tabla usa enteros

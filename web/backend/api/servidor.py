@@ -3,7 +3,8 @@ import sys
 from http.server import ThreadingHTTPServer
 
 from .almacenamiento import AlmacenArchivo, AlmacenSupabase
-from .configuracion import REGISTRO_LOCAL, leer_ajustes, leer_limite, leer_nominatim, leer_supabase
+from .configuracion import REGISTRO_LOCAL, leer_ajustes, leer_datos_mapa, leer_limite, leer_nominatim, leer_supabase
+from .datos import DatosEnCache, FuenteArchivos, FuenteSupabase, calentar_en_segundo_plano
 from .direcciones import BuscadorDeDirecciones, ClienteNominatim
 from .manejador import Manejador
 from .perimetro import PerimetroPerezoso
@@ -29,13 +30,27 @@ def crear_almacen(entorno=None, modo_api=False):
     return AlmacenArchivo(REGISTRO_LOCAL)
 
 
+def crear_datos(entorno=None, precargar=False):
+    """Datos del mapa desde Supabase (tablas del Hito 2) o desde los archivos del ETL (DATOS_MAPA).
+
+    precargar=True lee toda la red de la base en segundo plano al arrancar (unos segundos).
+    """
+    supabase = leer_supabase(entorno)
+    if supabase and leer_datos_mapa(entorno) == "supabase":
+        datos = DatosEnCache(FuenteSupabase(*supabase))
+        if precargar:
+            calentar_en_segundo_plano(datos)
+        return datos
+    return DatosEnCache(FuenteArchivos())
+
+
 def crear_buscador(entorno=None):
     nominatim = leer_nominatim(entorno)
     return BuscadorDeDirecciones(ClienteNominatim(nominatim["url"], nominatim["contacto"], nominatim["limites"]),
                                  PerimetroPerezoso())
 
 
-def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=None, buscador=None):
+def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=None, buscador=None, datos=None):
     """Cada servidor recibe su propia subclase del manejador con su configuración.
 
     publico=False escucha solo en 127.0.0.1 (este computador); True en 0.0.0.0 (la red o Render).
@@ -46,5 +61,6 @@ def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=Non
         "limitador": Limitador(limite or leer_limite()),
         "almacen": almacen or crear_almacen(modo_api=ajustes["modo_api"]),
         "buscador": buscador or crear_buscador(),
+        "datos": datos or crear_datos(precargar=True),
     })
     return ServidorHTTP(("0.0.0.0" if publico else "127.0.0.1", puerto), clase)

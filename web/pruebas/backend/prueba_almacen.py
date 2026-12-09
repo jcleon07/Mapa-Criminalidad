@@ -25,7 +25,8 @@ from backend.api.validacion import validar  # noqa: E402
 CLAVE = "sb_secret_clave_de_prueba_no_real"
 ENTRADA = {"fecha": "2026-12-09T15:30+00:00", "periodo_desde": "2021-01", "periodo_hasta": "2021-12",
            "franja": "noche", "nivel": "medio", "distancia_corta_m": 1200, "riesgo_corta": 2340,
-           "distancia_alternativa_m": 1380, "riesgo_alternativa": 1610, "tiempo_calculo_ms": 85, "resultado": "ok"}
+           "distancia_alternativa_m": 1380, "riesgo_alternativa": 1610, "tiempo_calculo_ms": 85, "resultado": "ok",
+           "fuente_datos": "archivos"}
 
 
 class SupabaseFalso(BaseHTTPRequestHandler):

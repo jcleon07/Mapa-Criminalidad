@@ -6,7 +6,8 @@ flowchart LR
   repo -- "cambios en web/frontend" --> estatico["Render · Static Site<br/>Root Directory: web/frontend<br/>Publish Directory: ."]
   repo -- "cambios en web/" --> api["Render · Web Service<br/>Root Directory: web<br/>Start: python -m backend.api"]
   variables["Variables de entorno en Render<br/>MODO · ORIGENES_PERMITIDOS · POSICION_IP_CLIENTE<br/>SUPABASE_URL · SUPABASE_CLAVE_SECRETA<br/>NOMINATIM_CONTACTO"] -.-> api
-  sql["backend/sql/esquema.sql<br/>(SQL Editor de Supabase)"] -.-> supabase[("Supabase<br/>tabla consulta")]
+  sql["backend/sql/esquema.sql y esquema_mapa.sql<br/>(SQL Editor de Supabase)"] -.-> supabase[("Supabase · PostGIS<br/>consulta y tablas del mapa")]
+  datos -- "cargar_supabase.py<br/>(desde un computador)" --> supabase
   api --> supabase
 
   classDef propio fill:#E6F4EC,stroke:#3FA66F,color:#1F3B2C

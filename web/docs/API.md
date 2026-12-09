@@ -21,10 +21,10 @@ Reglas comunes a todas las rutas `/api`:
 Comprueba que el servicio está vivo.
 
 ```
-200  {"ok": true, "servicio": "ruta-segura-api", "almacen": "archivo"}
+200  {"ok": true, "servicio": "ruta-segura-api", "almacen": "supabase", "datos": "supabase"}
 ```
 
-`almacen` dice dónde se guardan las consultas: `supabase` cuando están `SUPABASE_URL` y `SUPABASE_CLAVE_SECRETA` (Render), `archivo` si no (modo local, `registros/consultas.jsonl`).
+`almacen` dice dónde se guardan las consultas: `supabase` cuando están `SUPABASE_URL` y `SUPABASE_CLAVE_SECRETA` (Render), `archivo` si no (modo local, `registros/consultas.jsonl`). `datos` dice de dónde salen los datos del mapa: `supabase` (tablas del Hito 2) o `archivos` (`frontend/datos/`, modo local o `DATOS_MAPA=archivos`).
 
 ## `POST /api/consultas`
 
@@ -41,6 +41,7 @@ Cuerpo (máximo 2 KB; solo estos campos, todos opcionales menos `resultado`):
 | `riesgo_corta`, `riesgo_alternativa` | número ≥ 0 | `2340` |
 | `tiempo_calculo_ms` | número ≥ 0 | `85` |
 | `resultado` | texto (40) | `"ok"`, `"sin_alternativa"`, `"alternativa_excede_tope"`, `"error_fuera_del_perimetro"`, `"error_zona_sin_red"`, `"error_sin_calle_cercana"`, `"error_mismo_punto"`, `"error_sin_camino"` |
+| `fuente_datos` | `"supabase"` o `"archivos"` | de dónde cargó la web los datos del mapa en esa sesión (para medir RNF_01 según el origen) |
 
 Los textos solo admiten letras, números, `-` y `_`: no cabe una coordenada ni una dirección. `periodo_desde` y `periodo_hasta` deben tener la forma `AAAA-MM`; los números decimales se redondean a entero. Son las mismas reglas que las restricciones de la tabla `consulta` (`backend/sql/esquema.sql`).
 
@@ -158,6 +159,39 @@ else if (cuerpo.resultados.length === 0) mostrarError(cuerpo.mensaje);   // + of
 else mostrarOpciones(cuerpo.resultados, cuerpo.mensaje, cuerpo.atribucion);
 ```
 
+## Datos del mapa (tablas `barrio`, `nodo_vial`, `segmento_vial`, `estadistica_hurto_barrio`, `fuente_corte`)
+
+La web carga los sectores, los hurtos y la red peatonal desde la base de datos a través de estas rutas. Cada
+respuesta tiene **exactamente el mismo formato** que el archivo equivalente de `frontend/datos/`, así que el
+cálculo de rutas del navegador no cambió. La API las arma con funciones SQL (`backend/sql/esquema_mapa.sql`) y
+las guarda en memoria: al arrancar lee toda la red en segundo plano (unos segundos) y la renueva cada 6 horas.
+
+| Ruta | Equivale a | Tabla de origen |
+|---|---|---|
+| `GET /api/datos/sectores` | `datos/sectores.json` | `barrio` + `fuente_corte` (catastro) |
+| `GET /api/datos/hurtos` | `datos/hurtos.json` | `estadistica_hurto_barrio` + `fuente_corte` (dijin) |
+| `GET /api/red/indice` | `datos/red/indice.json` | `nodo_vial`, `segmento_vial` + `fuente_corte` (osm) |
+| `POST /api/red/celdas` | `datos/red/c_{fila}_{columna}.json`, varias a la vez | `nodo_vial`, `segmento_vial` |
+
+- Encabezado `X-Origen-Datos: supabase` (o `archivos`), expuesto por CORS: la web lo usa para saber de dónde salieron.
+- Comprimidas con gzip si el navegador lo acepta. Las tres `GET` llevan `Cache-Control: private, max-age=3600`.
+- `POST /api/red/celdas` recibe `{"claves": ["221_-3704", "222_-3703"]}` (hasta 250 claves, cuerpo de hasta 8 KB)
+  y devuelve `{"221_-3704": {...}, "222_-3703": {...}}` con las que existen. Las claves van en el cuerpo y no en la
+  URL porque dicen por qué zona va la ruta; tampoco se escriben en la consola. Una consulta pide todas sus celdas
+  en una sola solicitud, para no gastar el límite de 60 por minuto.
+
+| Código | Cuándo |
+|---|---|
+| `200` | datos entregados |
+| `400` | claves que no tienen la forma `fila_columna` o más de 250 |
+| `413` | cuerpo vacío o de más de 8 KB |
+| `503` | la base no respondió o está vacía (falta ejecutar `cargar_supabase.py`); la web usa entonces los archivos |
+
+**Respaldo en la web** (`frontend/js/servicios/carga.js`): si estas rutas no responden en 4 s al abrir (por
+ejemplo, la API está dormida) o en 5 s al pedir celdas, la web usa los archivos del sitio estático por el resto
+de la sesión. Así sigue calculando rutas con el servidor dormido o caído. `datos_desde_api: false` en
+`config.json` hace que use siempre los archivos.
+
 ## `GET /api/diagnostico-ip` (temporal)
 
 Solo existe con `DIAGNOSTICO_IP=1`. Sirve para fijar `POSICION_IP_CLIENTE` en Render sin mostrar ninguna IP:
@@ -177,6 +211,7 @@ Solo existe con `DIAGNOSTICO_IP=1`. Sirve para fijar `POSICION_IP_CLIENTE` en Re
 | `POSICION_IP_CLIENTE` | `3` | IP real del cliente detrás del proxy: 3.ª entrada desde la derecha de `X-Forwarded-For` (cliente, Cloudflare, proxy interno de Render), comprobado con el diagnóstico el 2026-12-09 |
 | `DIAGNOSTICO_IP` | no definida (solo `1` mientras se comprueba) | activa `/api/diagnostico-ip` |
 | `SUPABASE_URL` | `https://<proyecto>.supabase.co` | proyecto de Supabase (debe ser https) |
-| `SUPABASE_CLAVE_SECRETA` | `sb_secret_...` (solo en Render) | clave secreta para insertar; nunca en el repositorio ni en el chat |
+| `SUPABASE_CLAVE_SECRETA` | `sb_secret_...` (solo en Render) | clave secreta para insertar las consultas y leer los datos del mapa; nunca en el repositorio ni en el chat |
+| `DATOS_MAPA` | no definida (`supabase`) | `archivos` hace que la API entregue los datos del mapa desde `frontend/datos/` en vez de la base |
 | `NOMINATIM_CONTACTO` | `jualopezle@unal.edu.co` | contacto en el User-Agent que identifica la aplicación ante Nominatim |
 | `NOMINATIM_URL` | no definida (usa `https://nominatim.openstreetmap.org`) | permite cambiar de servicio si OpenStreetMap lo pide |

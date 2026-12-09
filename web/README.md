@@ -75,7 +75,7 @@ web/
       estado.js           estado compartido
       consulta.js         flujo de una consulta: fijar puntos, calcular rutas, cambiar el periodo
       dominio/            cálculos puros y probados: geo.js, riesgo.js, rutas.js
-      servicios/          carga.js (archivos de datos), api.js (cliente de la API), registro.js
+      servicios/          carga.js (datos desde la API, con los archivos de respaldo), api.js, registro.js
       interfaz/           mapa, panel, secciones, mensajes, periodo, trayecto, resultado, leyenda, acerca...
   backend/
     api/                  servicio web: python -m backend.api (ver docs/API.md)
@@ -83,12 +83,15 @@ web/
       seguridad.py        IP del cliente, límite por minuto, orígenes permitidos (CORS)
       validacion.py       campos permitidos de una consulta
       almacenamiento.py   dónde se guardan las consultas
+      datos.py            datos del mapa desde Supabase (o archivos), con caché en memoria
       perimetro.py        ¿el punto está en un sector urbano? (misma regla que la web)
       direcciones.py      búsqueda por dirección con Nominatim: normalización, turno de 1/s, caché, perímetro
       manejador.py        rutas HTTP
       servidor.py         arma el servidor;  __main__.py  arranque
-    etl/                  descargar_datos, construir_datos, cargar_hurtos, xlsb, comun
+    etl/                  descargar_datos, construir_datos, cargar_hurtos, cargar_supabase, xlsb, comun
     sql/esquema.sql       tabla consulta en Supabase: restricciones y seguridad por filas
+    sql/esquema_mapa.sql  tablas del Hito 2 (barrio, nodo_vial, segmento_vial, estadistica_hurto_barrio,
+                          fuente_corte) con PostGIS y las funciones que usa la API
     sql/medicion.sql      RNF_01 con el uso real (percentil 95 de tiempo_calculo_ms)
   datos/                  uso interno del ETL: equivalencias.csv (se edita a mano), reporte_carga.json, crudos/
   pruebas/
@@ -96,6 +99,7 @@ web/
     backend/              prueba_*.py (unittest) y la ciudad ficticia de las pruebas de datos
     carga/                banco de rutas, carga de la API y tiempos en Render
     despliegue/           verificación del despliegue y prueba de direcciones reales
+    sql/                  prueba del SQL en un PostgreSQL local (imitación mínima de PostGIS y de Supabase)
   docs/                   API.md (contrato), dossier_1_4.md (sección 1.4 del dossier), diagramas/ (Mermaid, SVG y PNG),
                           ENTREGA_TEMA_D_EQUIPO.md (endpoints y tablas, instalación y despliegue, servicios y precios,
                           declaración de IA), REGISTRO_CAMBIOS_TEMA_D.md, ACCESIBILIDAD.md, evidencias/

@@ -36,3 +36,5 @@ desktop.ini
 
 .gemini/
 .impeccable/
+# IDs de OpenStreetMap de la red (los genera construir_datos.py; solo los usa la carga a Supabase)
+web/datos/red_osm.json

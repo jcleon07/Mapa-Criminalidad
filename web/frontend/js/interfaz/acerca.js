@@ -1,17 +1,31 @@
 // Diálogo «Acerca de los datos» (HU_14, RNF_03, RNF_04): fuente, cobertura, qué es R, vigencia y privacidad.
-import { estado } from '../estado.js';
+import { estado, servicios } from '../estado.js';
 import { $, escapar } from './dom.js';
 import { decimal, mesLargo, numero, porcentaje, textoFranja } from './formato.js';
 
 export function conectarAcerca() {
   const acerca = $('acerca');
   for (const id of ['abrir-acerca', 'abrir-acerca-2']) {
-    $(id).addEventListener('click', () => acerca.showModal());
+    $(id).addEventListener('click', () => {
+      mostrarOrigen();
+      acerca.showModal();
+    });
   }
   $('cerrar-acerca').addEventListener('click', () => acerca.close());
   acerca.addEventListener('click', (evento) => {
     if (evento.target === acerca) acerca.close(); // clic en el fondo
   });
+}
+
+const ORIGEN = {
+  supabase: 'la base de datos del proyecto (Supabase), a través del servidor',
+  archivos: 'los archivos publicados con la página (respaldo: el servidor no respondió a tiempo o no usa la base)',
+};
+
+/** El origen puede cambiar durante la sesión (si la API deja de responder), por eso se lee al abrir. */
+function mostrarOrigen() {
+  const origen = $('acerca-origen');
+  if (origen) origen.textContent = ORIGEN[servicios.datos?.origen] ?? 'sin datos cargados';
 }
 
 export function llenarAcerca() {
@@ -58,8 +72,10 @@ export function llenarAcerca() {
       <li>Sectores catastrales y localidades: Unidad Administrativa Especial de Catastro Distrital (UAECD), Datos Abiertos Bogotá, licencia Creative Commons Atribución 4.0${descarga.descargado ? ` (descargados el ${escapar(descarga.descargado.slice(0, 10))})` : ''}.</li>
       <li>Hurto a personas: DIJIN, Policía Nacional de Colombia. Cifras sujetas a variación.</li>
     </ul>
+    <p>En esta sesión, los datos del mapa y de las calles se cargaron desde <span id="acerca-origen"></span>.</p>
 
     <h3>Privacidad</h3>
     <p>Esta aplicación <strong>no guarda tu origen ni tu destino</strong> y no pide registro. De cada consulta solo queda un registro anónimo
       con el periodo, la franja, la distancia y el riesgo de las rutas y el tiempo de cálculo, sin coordenadas, direcciones ni dirección IP.</p>`;
+  mostrarOrigen();
 }

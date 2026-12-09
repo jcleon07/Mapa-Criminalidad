@@ -3,6 +3,7 @@
 
   datos/crudos/sectores.geojson + localidades.geojson  ->  frontend/datos/sectores.json
   datos/crudos/osm/c_*.json                             ->  frontend/datos/red/indice.json + c_*.json
+                                                            + datos/red_osm.json (ids de OSM, para la base)
 
 La red peatonal implementa el enabler HU_02d: cada tramo guarda el sector que
 contiene su punto medio y, si ese punto está sobre un límite entre sectores, también
@@ -18,7 +19,7 @@ import time
 from collections import defaultdict
 from datetime import date
 
-from comun import (CRUDOS, DATOS_WEB, KX, KY, area_y_centroide, caja, decir, dentro_de_poligonos,
+from comun import (CRUDOS, DATOS, DATOS_WEB, KX, KY, area_y_centroide, caja, decir, dentro_de_poligonos,
                    distancia_a_segmento_m, distancia_m, escribir_json, leer_config, leer_json,
                    poligonos, preparar_salida)
 
@@ -227,7 +228,8 @@ def construir_tramos(vias, largo_maximo):
                 if nodos[inicio] != nodos[i] and largo > 0:
                     coordenadas[nodos[inicio]] = puntos[inicio]
                     coordenadas[nodos[i]] = puntos[i]
-                    tramos.append((nodos[inicio], nodos[i], largo, puntos[inicio:i + 1]))
+                    tramos.append((nodos[inicio], nodos[i], largo, puntos[inicio:i + 1],
+                                   via["id"], via["t"].get("name")))
                 inicio, largo = i, 0.0
     return coordenadas, tramos
 
@@ -242,7 +244,7 @@ def componentes_grandes(tramos, minimo):
             a = padre[a]
         return a
 
-    for u, v, _, _ in tramos:
+    for u, v, *_ in tramos:
         ru, rv = raiz(u), raiz(v)
         if ru != rv:
             padre[ru] = rv
@@ -283,20 +285,21 @@ def construir_red(config, sectores):
     indice_sectores = IndiceSectores(sectores["sectores"], config["tolerancia_limite_m"])
     sin_sector = en_limite = 0
     inicio = time.time()
-    for k, (u, v, largo, puntos) in enumerate(tramos):
+    for k, (u, v, largo, puntos, via, nombre) in enumerate(tramos):
         if k and k % 100000 == 0:
             decir(f"      {k} tramos con sector asignado ({time.time() - inicio:.0f} s)")
         lat, lon = punto_medio(puntos, largo)
         s1, s2 = indice_sectores.sectores_de(lon, lat)
         sin_sector += s1 < 0
         en_limite += s2 >= 0
-        celdas[celda_de(u)]["tramos"].append((u, v, largo, puntos, s1, s2))
+        celdas[celda_de(u)]["tramos"].append((u, v, largo, puntos, s1, s2, via, nombre))
 
     carpeta = DATOS_WEB / "red"
     carpeta.mkdir(parents=True, exist_ok=True)
     for viejo in carpeta.glob("c_*.json"):
         viejo.unlink()
     resumen = {}
+    ids_tramos = []
     for (fila, col), contenido in sorted(celdas.items()):
         lat0, lon0 = round(fila * paso * 1e6), round(col * paso * 1e6)
         base = numero[contenido["nodos"][0]]
@@ -306,7 +309,8 @@ def construir_red(config, sectores):
             "x": [round(coordenadas[n][1] * 1e6) - lon0 for n in contenido["nodos"]],
             "u": [], "v": [], "l": [], "s": [], "t": [], "g": [],
         }
-        for u, v, largo, puntos, s1, s2 in contenido["tramos"]:
+        for u, v, largo, puntos, s1, s2, via, nombre in contenido["tramos"]:
+            ids_tramos.append([via, nombre])
             archivo["u"].append(numero[u] - base)
             archivo["v"].append(numero[v])
             archivo["l"].append(round(largo * 10))
@@ -325,6 +329,9 @@ def construir_red(config, sectores):
         "sectores": len(sectores["sectores"]), "celdas": resumen,
     }
     escribir_json(carpeta / "indice.json", indice)
+    # Ids de OpenStreetMap de cada nodo y tramo, en el orden de los archivos de la red. La web no los
+    # necesita; los usa backend/etl/cargar_supabase.py para llenar id_osm_nodo, id_osm_way y nombre_calle.
+    escribir_json(DATOS / "red_osm.json", {"nodos": usados, "tramos": ids_tramos})
     decir(f"   {len(usados)} nodos y {len(tramos)} tramos en {len(resumen)} celdas -> frontend/datos/red/")
     decir(f"   tramos sin sector (R = 1): {sin_sector}; tramos sobre un límite entre sectores: {en_limite}")
     return indice

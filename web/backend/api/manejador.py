@@ -3,24 +3,34 @@
   GET     /api/salud           responde si el servicio está vivo; la web lo llama al abrir para despertarlo
   POST    /api/consultas       guarda el registro anónimo de una consulta (HU_02e)
   POST    /api/direcciones     busca una dirección de Bogotá (HU_05); la dirección va en el cuerpo, nunca en la URL
+  GET     /api/datos/sectores  sectores catastrales (tabla barrio), mismo formato que frontend/datos/sectores.json
+  GET     /api/datos/hurtos    hurtos por sector, franja y mes (estadistica_hurto_barrio), formato de hurtos.json
+  GET     /api/red/indice      índice de la red peatonal (nodo_vial y segmento_vial), formato de red/indice.json
+  POST    /api/red/celdas      celdas de la red de un trayecto, en un solo lote: {"claves": ["fila_columna", ...]}
   OPTIONS /api/*               verificación previa de CORS
   GET     /api/diagnostico-ip  solo con DIAGNOSTICO_IP=1; comprueba POSICION_IP_CLIENTE sin mostrar IPs
   GET     /<archivo>           solo en modo local: la carpeta frontend/ (nada del backend es alcanzable)
 
-La configuración (ajustes, limitador, almacén) la pone servidor.crear_servidor() en una subclase.
+La configuración (ajustes, limitador, almacén, buscador, datos) la pone servidor.crear_servidor() en una subclase.
+Las respuestas de datos llevan X-Origen-Datos (supabase o archivos) y van comprimidas con gzip si el
+navegador lo acepta.
 """
+import gzip
 import json
 import sys
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler
 
 from .almacenamiento import ErrorDeAlmacen
+from .datos import ErrorDeDatos, validar_claves
 from .direcciones import ErrorDeBusqueda, Ocupado, validar_direccion
 from .configuracion import FRONTEND, leer_ajustes
 from .seguridad import ip_del_cliente, ip_valida, origen_permitido
 from .validacion import validar
 
 TAMANO_MAXIMO = 2000   # bytes del cuerpo de una solicitud a /api
+TAMANO_MAXIMO_CELDAS = 8000   # POST /api/red/celdas: hasta 250 claves de celda
+DOCUMENTOS = {"/api/datos/sectores": "sectores", "/api/datos/hurtos": "hurtos", "/api/red/indice": "indice"}
 
 
 class Manejador(SimpleHTTPRequestHandler):
@@ -28,6 +38,8 @@ class Manejador(SimpleHTTPRequestHandler):
     limitador = None
     almacen = None
     buscador = None
+    datos = None
+    cache_api = None    # Cache-Control de la respuesta en curso (por defecto no-store en /api)
     timeout = 15        # segundos: una conexión que no termina de enviar se cierra
     # En Windows el registro del sistema puede asociar .js con text/plain y el navegador rechaza los módulos.
     extensions_map = {
@@ -65,11 +77,11 @@ class Manejador(SimpleHTTPRequestHandler):
             # Solo en la API. En la página no: el navegador debe enviar el Referer al pedir las teselas
             # a tile.openstreetmap.org, que bloquea las solicitudes sin él (política de uso de teselas).
             self.send_header("Referrer-Policy", "no-referrer")
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", self.cache_api or "no-store")
             origen = self.origen()
             if origen:
                 self.send_header("Access-Control-Allow-Origin", origen)
-                self.send_header("Access-Control-Expose-Headers", "Retry-After")
+                self.send_header("Access-Control-Expose-Headers", "Retry-After, X-Origen-Datos")
             self.send_header("Vary", "Origin")
         elif self.ruta().endswith((".json", ".js", ".css", ".html", "/")):
             self.send_header("Cache-Control", "no-cache")
@@ -85,6 +97,28 @@ class Manejador(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(datos)
 
+    def acepta_gzip(self):
+        return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+
+    def responder_datos(self, cuerpo, comprimido=False, cache=None):
+        """Responde JSON ya serializado (bytes). `comprimido` indica si `cuerpo` ya viene en gzip."""
+        if not comprimido and self.acepta_gzip() and len(cuerpo) > 1024:
+            cuerpo, comprimido = gzip.compress(cuerpo, 5), True
+        self.cache_api = cache
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.send_header("X-Origen-Datos", self.datos.nombre)
+        self.send_header("Vary", "Accept-Encoding")
+        if comprimido:
+            self.send_header("Content-Encoding", "gzip")
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def fallo_de_datos(self, error):
+        sys.stderr.write(f"No se pudieron leer los datos del mapa: {error}\n")
+        self.responder(503, {"error": "Los datos del mapa no están disponibles en el servidor."})
+
     def controles_api(self):
         """Origen y límite por IP. Devuelve True si la solicitud puede seguir."""
         if self.headers.get("Origin") and not self.origen():
@@ -97,13 +131,13 @@ class Manejador(SimpleHTTPRequestHandler):
             return False
         return True
 
-    def leer_json(self):
+    def leer_json(self, maximo=TAMANO_MAXIMO):
         """Devuelve (datos, False), o (None, True) si ya respondió con un error."""
         try:
             largo = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             largo = -1
-        if not 0 < largo <= TAMANO_MAXIMO:
+        if not 0 < largo <= maximo:
             self.responder(413, {"error": "Solicitud vacía o demasiado grande."})
             return None, True
         try:
@@ -143,20 +177,34 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         ruta = self.ruta()
         if ruta == "/api/salud":
-            self.responder(200, {"ok": True, "servicio": "ruta-segura-api", "almacen": self.almacen.nombre})
+            self.responder(200, {"ok": True, "servicio": "ruta-segura-api", "almacen": self.almacen.nombre,
+                                 "datos": self.datos.nombre})
+        elif ruta in DOCUMENTOS:
+            try:
+                comprimir = self.acepta_gzip()
+                cuerpo = self.datos.documento(DOCUMENTOS[ruta], comprimido=comprimir)
+            except ErrorDeDatos as error:
+                self.fallo_de_datos(error)
+                return
+            # Cambian solo cuando se vuelve a cargar la base: el navegador puede reutilizarlos una hora.
+            self.responder_datos(cuerpo, comprimido=comprimir, cache="private, max-age=3600")
         elif ruta == "/api/diagnostico-ip" and self.ajustes["diagnostico_ip"]:
             self.responder(200, self.diagnostico_ip())
         else:
             self.responder(404, {"error": "No existe ese recurso."})
 
     def do_POST(self):
-        if self.ruta() not in ("/api/consultas", "/api/direcciones"):
+        if self.ruta() not in ("/api/consultas", "/api/direcciones", "/api/red/celdas"):
             self.responder(404, {"error": "No existe ese recurso."})
             return
         if not self.controles_api():
             return
-        datos, respondido = self.leer_json()
+        celdas = self.ruta() == "/api/red/celdas"
+        datos, respondido = self.leer_json(TAMANO_MAXIMO_CELDAS if celdas else TAMANO_MAXIMO)
         if respondido:
+            return
+        if celdas:
+            self.enviar_celdas(datos)
             return
         if self.ruta() == "/api/direcciones":
             self.buscar_direccion(datos)
@@ -175,6 +223,19 @@ class Manejador(SimpleHTTPRequestHandler):
             self.responder(503, {"error": "No se pudo guardar la consulta. Intente más tarde."})
             return
         self.responder(201, {"ok": True})
+
+    def enviar_celdas(self, datos):
+        """Celdas de la red de un trayecto. Las claves van en el cuerpo: dicen por dónde va la ruta."""
+        claves, error = validar_claves(datos)
+        if error:
+            self.responder(400, {"error": error})
+            return
+        try:
+            cuerpo = self.datos.celdas(claves)
+        except ErrorDeDatos as fallo:
+            self.fallo_de_datos(fallo)
+            return
+        self.responder_datos(cuerpo)
 
     def buscar_direccion(self, datos):
         """HU_05. Nunca se escribe la dirección en la consola: solo el motivo si algo falla."""

@@ -21,48 +21,36 @@ Base de la API publicada: `https://ruta-segura-bogota-api.onrender.com`. La web 
 
 | Método y ruta | Servido por | Para qué | Cuerpo | Respuestas |
 |---|---|---|---|---|
-| `GET /` y archivos estáticos | Sitio estático | Página, código, `config.json`, `datos/sectores.json`, `datos/hurtos.json`, `datos/red/indice.json` | — | 200 |
-| `GET /datos/red/c_{fila}_{columna}.json` | Sitio estático | Celdas de la red peatonal del trayecto (se piden solo las necesarias) | — | 200 |
-| `GET /api/salud` | API | Saber si la API está viva; la web lo llama al abrir para despertarla | — | 200 `{"ok": true, "servicio": "ruta-segura-api", "almacen": "supabase"}` |
-| `POST /api/consultas` | API | Registro anónimo de cada consulta (HU_02e) | JSON con los campos de la tabla `consulta` (sin `id` ni `fecha`), máx. 2 KB | 201 · 400 · 403 · 413 · 429 · 503 |
+| `GET /` y archivos estáticos | Sitio estático | Página, código y `config.json`; también `datos/*.json`, que la web usa como respaldo | — | 200 |
+| `GET /api/salud` | API | Saber si la API está viva; la web lo llama al abrir para despertarla | — | 200 `{"ok": true, "almacen": "supabase", "datos": "supabase"}` |
+| `GET /api/datos/sectores` | API (tabla `barrio`) | Sectores catastrales, mismo formato que `datos/sectores.json` | — | 200 · 503 |
+| `GET /api/datos/hurtos` | API (tabla `estadistica_hurto_barrio`) | Hurtos por sector, franja y mes, formato de `datos/hurtos.json` | — | 200 · 503 |
+| `GET /api/red/indice` | API (`nodo_vial`, `segmento_vial`) | Índice de la red peatonal, formato de `datos/red/indice.json` | — | 200 · 503 |
+| `POST /api/red/celdas` | API (`nodo_vial`, `segmento_vial`) | Celdas de la red de un trayecto, en una sola solicitud | `{"claves": ["221_-3704", ...]}`, máx. 250 | 200 · 400 · 413 · 503 |
+| `POST /api/consultas` | API (tabla `consulta`) | Registro anónimo de cada consulta (HU_02e) | campos de la tabla `consulta` (sin `id` ni `fecha`), máx. 2 KB | 201 · 400 · 403 · 413 · 429 · 503 |
 | `POST /api/direcciones` | API | Búsqueda por dirección (HU_05) | `{"direccion": "Cra 8 # 10-65"}` | 200 `{consulta, resultados, mensaje, atribucion}` · 400 · 403 · 429 · 503 |
 | `OPTIONS /api/*` | API | Verificación previa de CORS | — | 204 (origen permitido) · 403 |
 
-Reglas comunes a `/api`: límite de 60 solicitudes por minuto por IP (`429` con `Retry-After: 60`), CORS solo para la web publicada y `localhost`, errores como `{"error": "mensaje"}`, y nunca se guardan ni se escriben en los registros la IP, coordenadas ni direcciones.
+Reglas comunes a `/api`: límite de 60 solicitudes por minuto por IP (`429` con `Retry-After: 60`), CORS solo para la web publicada y `localhost`, errores como `{"error": "mensaje"}`, y nunca se guardan ni se escriben en los registros la IP, coordenadas ni direcciones. Si las rutas de datos no responden a tiempo (4 s al abrir, 5 s por lote de celdas), la web usa los archivos del sitio estático por el resto de la sesión.
 
-### Tabla implementada: `consulta` (Supabase, PostgreSQL)
+### Tablas implementadas (Supabase, PostgreSQL + PostGIS)
 
-| Columna | Tipo | Restricción | Significado |
-|---|---|---|---|
-| `id` | bigint, identidad | PK | Número de la fila |
-| `fecha` | timestamptz | NOT NULL, por defecto la hora truncada al minuto | Cuándo se hizo la consulta (UTC) |
-| `periodo_desde` | text | `AAAA-MM` | Primer mes del periodo elegido |
-| `periodo_hasta` | text | `AAAA-MM` | Último mes del periodo elegido |
-| `franja` | text | letras, números, `-`, `_`; máx. 20 | `dia` o `noche` |
-| `nivel` | text | igual; máx. 20 | Nivel de aversión al riesgo de la ruta alternativa |
-| `distancia_corta_m` | integer | 0 a 10 000 000 | Metros de la ruta más corta |
-| `riesgo_corta` | integer | 0 a 10 000 000 | Exposición R(P) de la ruta más corta |
-| `distancia_alternativa_m` | integer | 0 a 10 000 000 | Metros de la ruta de menor exposición |
-| `riesgo_alternativa` | integer | 0 a 10 000 000 | Exposición R(P) de la ruta de menor exposición |
-| `tiempo_calculo_ms` | integer | 0 a 10 000 000 | Tiempo de cálculo en el navegador, incluida la descarga de celdas (RNF_01) |
-| `resultado` | text | NOT NULL; máx. 40 | `ok`, `sin_alternativa`, `alternativa_excede_tope` o `error_*` |
+Seis tablas: `consulta` (`backend/sql/esquema.sql`) y las cinco del mapa (`backend/sql/esquema_mapa.sql`). Todas con seguridad por filas activada y sin políticas, sin permisos para `anon` ni `authenticated`; el servidor (`service_role`) solo inserta en `consulta` y solo lee e inserta en las del mapa (las llena `backend/etl/cargar_supabase.py`).
 
-Índice por `fecha`. Seguridad por filas activada y sin políticas; los roles públicos (`anon`, `authenticated`) no tienen permisos; el servidor (`service_role`) solo puede insertar. No tiene claves foráneas: es anónima y no identifica personas, lugares ni rutas.
+| Tabla | Clave | Columnas principales | Relaciones | Filas |
+|---|---|---|---|---|
+| `fuente_corte` | `id_fuente` | `nombre_fuente` (único: catastro, osm, dijin), `descripcion`, `fecha_corte`, `total_registros_cargados`, `detalle` (jsonb con los metadatos del corte) | — | 3 |
+| `barrio` | `id_barrio` | `codigo_barrio` (único), `nombre_barrio`, `codigo_localidad`, `localidades_vecinas`, `urbano`, `area_m2`, `radio_halo_m`, `centroide` (Point), `geometria_poligono` (MultiPolygon) | contiene `segmento_vial`; tiene `estadistica_hurto_barrio` | 1230 (1000 urbanos) |
+| `nodo_vial` | `id_nodo` | `id_osm_nodo` (único), `geometria_punto` (Point), `celda` | origen y destino de `segmento_vial` | 190 667 |
+| `segmento_vial` | `id_segmento` | `id_osm_way`, `nombre_calle`, `longitud_metros`, `tiempo_base_segundos`, `geometria_linea` (LineString) | FK a `barrio` (`id_barrio`, `id_barrio_vecino`) y a dos `nodo_vial` | 273 938 |
+| `estadistica_hurto_barrio` | (`id_barrio`, `franja_horaria`, `mes`) | `conteo_hechos` (puede ser fraccionario: un caso de un nombre de barrio compartido se reparte por área) | FK a `barrio` | 84 917 (solo meses con casos) |
+| `consulta` | `id` | `fecha`, `periodo_desde`, `periodo_hasta`, `franja`, `nivel`, distancias, riesgos, `tiempo_calculo_ms`, `resultado`, `fuente_datos` | ninguna: es anónima | crece con el uso |
 
-### Arquitectura objetivo (Hito 2, no implementada en la base)
+Cambios frente al Hito 2: `estadistica_hurto_barrio` lleva el mes en la clave (la aplicación filtra por periodo); no se guarda `indice_riesgo` (R depende del periodo y la franja que elige la persona y se calcula en el navegador); `id_osm_way` no es único (una vía se parte en varios tramos); `id_barrio_vecino` registra el sector vecino de los tramos sobre un límite (HU_02d). `reporte_fuente_barrio` sigue como arquitectura objetivo: la aplicación no la usa.
 
-Hoy estos datos se generan con el ETL y se publican como archivos JSON en `web/frontend/datos/`.
+La API lee las tablas con cuatro funciones SQL (`datos_sectores`, `datos_hurtos`, `red_indice`, `red_celdas`) que devuelven el mismo JSON que los archivos del ETL; `cargar_supabase.py` comprueba al final que sean idénticos.
 
-| Entidad | Clave | Relaciones | Equivale hoy a |
-|---|---|---|---|
-| `barrio` | `id_barrio` | contiene `segmento_vial`; tiene `estadistica_hurto_barrio`; aparece en `reporte_fuente_barrio` | `datos/sectores.json` |
-| `nodo_vial` | `id_nodo` | origen y destino de `segmento_vial` | nodos de `datos/red/c_*.json` |
-| `segmento_vial` | `id_segmento` | FK a `barrio` y a dos `nodo_vial` | tramos de `datos/red/c_*.json` |
-| `fuente_corte` | `id_fuente` | reporta en `reporte_fuente_barrio` | encabezado de `datos/hurtos.json` |
-| `reporte_fuente_barrio` | (`id_fuente`, `id_barrio`) | FK a `fuente_corte` y `barrio` | `web/datos/reporte_carga.json` |
-| `estadistica_hurto_barrio` | (`id_barrio`, `franja_horaria`) | FK a `barrio` | totales de `datos/hurtos.json` |
-
-Diagrama completo: `diagramas/entidad_relacion.png` (fuente: `diagramas/entidad_relacion.mmd`).
+Diagrama completo: `diagramas/entidad_relacion.png` (fuente: `diagramas/entidad_relacion.dot`).
 
 ## 2. Instalación y despliegue (tema E)
 
@@ -96,11 +84,13 @@ En modo local las consultas se guardan en `web/registros/consultas.jsonl` (ignor
 Desde `web/`:
 
 ```
-python -m unittest discover -s pruebas/backend -p "prueba_*.py"   # backend: 56 pruebas
-npm test                                                          # frontend: 29 pruebas (Node 21+)
+python -m unittest discover -s pruebas/backend -p "prueba_*.py"   # backend: 72 pruebas
+npm test                                                          # frontend: 37 pruebas (Node 21+)
 ```
 
-Con Node 20 o anterior: `node --test pruebas/frontend/registro.test.js pruebas/frontend/riesgo.test.js pruebas/frontend/rutas.test.js`.
+Con Node 20 o anterior: `node --test pruebas/frontend/carga.test.js pruebas/frontend/registro.test.js pruebas/frontend/riesgo.test.js pruebas/frontend/rutas.test.js`.
+
+Prueba del SQL sin Supabase (opcional, Linux o macOS con PostgreSQL instalado): `bash pruebas/sql/preparar_local.sh` crea una base local con una imitación mínima de PostGIS y `RUTA_SEGURA_PG=1` activa la prueba que carga todos los datos y verifica. La prueba real es `python backend/etl/cargar_supabase.py --verificar` contra Supabase.
 
 Pruebas contra el despliegue (se ejecutan desde un computador; no van en el flujo normal):
 
@@ -120,7 +110,7 @@ Los resultados quedan en `web/docs/evidencias/`.
 |---|---|---|
 | Web (sitio estático) | Render Static Site, gratuito | https://ruta-segura-bogota.onrender.com |
 | API | Render Web Service, gratuito, región Virginia | https://ruta-segura-bogota-api.onrender.com |
-| Base de datos | Supabase, gratuito, región East US (North Virginia) | tabla `consulta` |
+| Base de datos | Supabase, gratuito, región East US (North Virginia) | tablas `consulta`, `fuente_corte`, `barrio`, `nodo_vial`, `segmento_vial`, `estadistica_hurto_barrio` |
 
 Los dos servicios de Render salen del mismo repositorio y rama. Render solo vuelve a desplegar un servicio cuando un `git push` cambia archivos dentro de su carpeta raíz.
 
@@ -130,7 +120,14 @@ Los dos servicios de Render salen del mismo repositorio y rama. Render solo vuel
 
 1. supabase.com → registrarse con GitHub → organización con plan Free → New project (nombre `ruta-segura-bogota`, región East US (North Virginia), contraseña de la base en un gestor de contraseñas).
 2. SQL Editor → New query → pegar `web/backend/sql/esquema.sql` → Run. Debe mostrar `rls_activada = true` y permisos `service_role:INSERT`.
-3. Project Settings → Data API: copiar la Project URL. Project Settings → API Keys: crear o revelar una clave secreta (`sb_secret_...`). Guardarla en un gestor de contraseñas; nunca en el repositorio ni en un chat.
+3. SQL Editor → New query → pegar `web/backend/sql/esquema_mapa.sql` → Run. Activa PostGIS, crea las cinco tablas del mapa y sus funciones. Debe mostrar `rls_activada = true` en las cinco y solo permisos de `service_role`.
+4. Project Settings → Data API: copiar la Project URL. Project Settings → API Keys: crear o revelar una clave secreta (`sb_secret_...`). Guardarla en un gestor de contraseñas; nunca en el repositorio ni en un chat.
+5. Cargar los datos desde un computador, en `web/` (PowerShell; la clave solo vive en esa terminal):
+   ```
+   $env:SUPABASE_URL="https://<proyecto>.supabase.co"; $env:SUPABASE_CLAVE_SECRETA="sb_secret_..."
+   python backend/etl/cargar_supabase.py
+   ```
+   Sube unas 550 000 filas en lotes y al final verifica que la base devuelva lo mismo que `frontend/datos/` (debe decir «igual» en todo y «215 de 215» celdas) y muestra el espacio ocupado. Repetirlo cada vez que se vuelva a correr el ETL. Para llenar también `id_osm_nodo`, `id_osm_way` y `nombre_calle`, ejecutar antes `python backend/etl/construir_datos.py` (genera `web/datos/red_osm.json`; necesita las descargas de `datos/crudos/`).
 
 #### 2.4.2 API en Render (Web Service)
 
@@ -159,7 +156,7 @@ Variables de entorno (Environment):
 | `SUPABASE_CLAVE_SECRETA` | la clave `sb_secret_...` |
 | `NOMINATIM_CONTACTO` | correo del responsable (identifica la aplicación ante Nominatim) |
 
-En los Logs, al arrancar, no debe aparecer «AVISO: sin SUPABASE_URL…».
+En los Logs, al arrancar, no debe aparecer «AVISO: sin SUPABASE_URL…» y, unos segundos después, debe aparecer «Datos del mapa en memoria: 215 celdas…». Hay que cargar los datos (2.4.1, paso 5) antes de desplegar esta versión de la API; si la base está vacía, la web funciona igual con los archivos, pero no usa la base.
 
 #### 2.4.3 Web en Render (Static Site)
 
@@ -186,7 +183,7 @@ Debe terminar con todas las revisiones correctas. Para comprobar la seguridad de
 ### 2.5 Antes de una presentación
 
 1. **Supabase pausa los proyectos gratuitos tras 7 días sin actividad.** Si nadie usó la aplicación en la última semana, entrar al panel de Supabase y reanudar el proyecto si aparece pausado. Mientras esté pausado, la web calcula rutas pero las consultas no se guardan.
-2. **La API se duerme tras 15 minutos sin uso** y tarda ~17,5 s en despertar (medido). Abrir la web unos minutos antes: al cargar, despierta la API.
+2. **La API se duerme tras 15 minutos sin uso** y tarda ~17,5 s en despertar (medido). Abrir la web unos minutos antes: al cargar, despierta la API. La primera visita después de dormir usa los archivos de respaldo (la API no alcanza a responder en 4 s); al recargar la página, los datos ya salen de la base. «Acerca de los datos» dice de dónde se cargaron en esa sesión.
 3. Ejecutar `python pruebas/despliegue/verificar_despliegue.py` y revisar que todo salga correcto.
 
 ### 2.6 Problemas conocidos y su solución
@@ -197,7 +194,9 @@ Debe terminar con todas las revisiones correctas. Para comprobar la seguridad de
 | `/api/salud` dice `"almacen": "archivo"` en Render | Faltan las variables de Supabase o el código nuevo no está en GitHub | Revisar Environment y hacer `git push` antes de verificar |
 | La web publicada no registra consultas (403 en la API) | El origen de la web no está en `ORIGENES_PERMITIDOS` | Agregar la dirección exacta de la web, sin barra final |
 | La primera búsqueda tarda ~20 s | La API estaba dormida | Normal en el plan gratuito |
-| `npm test` no encuentra pruebas | Node anterior a 21 | Usar el comando con los tres archivos (sección 2.2) |
+| `npm test` no encuentra pruebas | Node anterior a 21 | Usar el comando con los cuatro archivos (sección 2.2) |
+| «Acerca de los datos» dice que se usaron los archivos de respaldo | La API estaba dormida, la base pausada o vacía | Esperar unos segundos y recargar; si sigue, revisar `/api/salud` (`"datos": "supabase"`) y ejecutar `cargar_supabase.py --verificar` |
+| La API responde 503 al guardar consultas después de actualizar | Falta la columna `fuente_datos` en la tabla `consulta` | Volver a ejecutar `backend/sql/esquema.sql` en Supabase (la agrega sin borrar datos) |
 
 ## 3. Servicios externos, límites y precios (tema F)
 
@@ -209,7 +208,7 @@ Datos consultados en las páginas oficiales el 9 de diciembre de 2026. Los preci
 |---|---|---|---|
 | Render Static Site | Publicar la web (`web/frontend`) | Gratuito | 0 USD |
 | Render Web Service | La API (`web/backend/api`) | Free | 0 USD |
-| Supabase | Base de datos (tabla `consulta`) | Free | 0 USD |
+| Supabase | Base de datos (consultas y datos del mapa: sectores, red peatonal y hurtos) | Free | 0 USD |
 | Nominatim (OpenStreetMap) | Búsqueda por dirección | Servicio público gratuito, con política de uso | 0 USD |
 | Teselas de OpenStreetMap | Mapa de fondo | Servicio público gratuito, con política de uso | 0 USD |
 | GitHub | Repositorio y origen de los despliegues | Cuenta del equipo | Sin costo para el equipo |
@@ -241,7 +240,7 @@ Uso estimado frente al límite de ancho de banda: abrir la aplicación transfier
 | Proyectos | Hasta 2 activos | El primero incluido; adicionales desde 10 USD/mes | supabase.com/pricing |
 | Pausa por inactividad | Se pausa tras 7 días sin actividad | No se pausa | supabase.com/pricing |
 
-Uso estimado: cada fila de `consulta`, con su índice, ocupa unos cientos de bytes, así que 500 MB alcanzan para más de un millón de consultas. El límite que sí importa en la práctica es la **pausa tras 7 días sin actividad**: antes de una presentación hay que revisar que el proyecto esté activo (sección 2.5 de este documento).
+Uso estimado: las tablas del mapa ocupan unos 135 MB con índices, medido en un PostgreSQL local con una imitación de PostGIS que guarda la geometría como GeoJSON (en Supabase debería ser algo menos; `cargar_supabase.py` muestra el valor real al terminar). Cada fila de `consulta` ocupa unos cientos de bytes, así que el resto de los 500 MB alcanza para cientos de miles de consultas. La API lee la red una vez al arrancar y la guarda en memoria, así que la transferencia desde Supabase es de unos pocos MB por arranque. El límite que sí importa en la práctica es la **pausa tras 7 días sin actividad**: antes de una presentación hay que revisar que el proyecto esté activo (sección 2.5 de este documento).
 
 ### Nominatim (búsqueda de direcciones)
 
@@ -289,6 +288,7 @@ El registro detallado (fecha, cambio y motivo de cada modificación) está en `R
 | 2026-12-09 | 3. Búsqueda por dirección | `POST /api/direcciones` con Nominatim; ronda 1 con direcciones reales encontró resultados en otras localidades; corregido; ronda 2: 0 incorrectos |
 | 2026-12-09 | 4. Pruebas y tiempos | Banco de rutas (RNF_01), carga local (encontró y corrigió la cola de conexiones de 5), tiempos en Render, arranque en frío |
 | 2026-12-09 | 5. Documentación | Sección 1.4 del dossier, diagramas, contrato de la API y el documento para los demás temas |
+| 2026-12-09 | 6. Tablas del Hito 2 en la base | `barrio`, `nodo_vial`, `segmento_vial`, `estadistica_hurto_barrio` y `fuente_corte` en Supabase con PostGIS; script de carga que verifica que la base devuelva lo mismo que los archivos; la API entrega los datos desde la base y la web los usa, con los archivos como respaldo |
 
 ### Para la declaración de uso de IA
 
@@ -296,6 +296,6 @@ El registro detallado (fecha, cambio y motivo de cada modificación) está en `R
 |---|---|
 | Herramienta | Claude (Anthropic), en la aplicación de Claude con acceso a la carpeta del proyecto |
 | Para qué se usó | Leer el código y los documentos del proyecto; proponer el plan por fases; escribir el código del servidor, la base de datos, la búsqueda por dirección, las pruebas y los scripts de medición; ejecutar las pruebas en local; revisar la documentación vigente de Render, Supabase y OpenStreetMap; redactar la documentación y los diagramas |
-| Qué hizo el responsable | Aprobó el plan y cada fase antes de seguir; tomó las decisiones (dos servicios en Render, caché solo en memoria, un solo repositorio, rama `main`, reorganización en frontend y backend, no hacer la prueba simultánea con el equipo); creó las cuentas de Render y Supabase; puso las claves en las variables de entorno (nunca se compartieron en el chat); desplegó; hizo todos los commits y push; ejecutó contra producción las verificaciones y mediciones que el asistente no podía hacer (su entorno no se conectaba a Render ni a Nominatim) y revisó sus resultados |
+| Qué hizo el responsable | Aprobó el plan y cada fase antes de seguir; tomó las decisiones (dos servicios en Render, caché solo en memoria, un solo repositorio, rama `main`, reorganización en frontend y backend, no hacer la prueba simultánea con el equipo, llevar las tablas del Hito 2 a la base y que la web las use); creó las cuentas de Render y Supabase; puso las claves en las variables de entorno (nunca se compartieron en el chat); desplegó; hizo todos los commits y push; ejecutó contra producción las verificaciones y mediciones que el asistente no podía hacer (su entorno no se conectaba a Render ni a Nominatim) y revisó sus resultados |
 | Correcciones a la IA | El encabezado `Referrer-Policy` que bloqueó el mapa (detectado por el responsable al probar); el orden de pasos que dejó el push después de la verificación de la fase 2; el criterio de la primera prueba de direcciones, que contaba como correcto cualquier resultado; una medición de arranque en frío no válida, repetida después |
-| Verificación | 56 pruebas del backend y 29 del frontend; verificación del despliegue; pruebas con direcciones reales y mediciones en producción. Las evidencias están en `evidencias/` |
+| Verificación | 72 pruebas del backend y 37 del frontend; carga completa de las tablas del mapa en un PostgreSQL local con verificación (la de Supabase la ejecuta el responsable); prueba en navegador de la web contra esa base; verificación del despliegue; pruebas con direcciones reales y mediciones en producción. Las evidencias están en `evidencias/` |

@@ -25,6 +25,10 @@
   "limite_solicitudes_por_minuto": 60,
   "_nota_api": "API publicada en Render. La página servida por https la usa; la local (python iniciar.py) usa su propio servidor.",
   "api_publica": "https://ruta-segura-bogota-api.onrender.com",
+  "_nota_datos": "Los datos del mapa salen de la base (Supabase) por la API. Si la API no responde en el tiempo indicado, la web usa frontend/datos/. false = usar siempre los archivos.",
+  "datos_desde_api": true,
+  "espera_datos_api_ms": 4000,
+  "espera_celdas_api_ms": 5000,
   "margen_corredor": { "fraccion": 0.35, "minimo_m": 700 },
 
   "mapa": {

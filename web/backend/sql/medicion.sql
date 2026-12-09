@@ -29,11 +29,22 @@ select case when distancia_corta_m < 2000 then '1. menos de 2 km'
    and resultado not like 'prueba%'
  group by 1 order by 1;
 
--- 3. Cómo terminan las consultas (HU_08, HU_09).
+-- 3. Según el origen de los datos: base de datos (supabase, por la API) o archivos de respaldo.
+--    Filas anteriores a 2026-12-09 no tienen origen (sin_dato): entonces la web siempre usaba los archivos.
+select coalesce(fuente_datos, 'sin_dato')                                  as origen,
+       count(*)                                                            as consultas,
+       percentile_cont(0.95) within group (order by tiempo_calculo_ms)     as p95_ms,
+       round(100.0 * avg((tiempo_calculo_ms <= 5000)::int), 1)             as porcentaje_hasta_5s
+  from public.consulta
+ where tiempo_calculo_ms is not null
+   and resultado not like 'prueba%'
+ group by 1 order by 1;
+
+-- 4. Cómo terminan las consultas (HU_08, HU_09).
 select resultado, count(*) as consultas
   from public.consulta
  where resultado not like 'prueba%'
  group by 1 order by 2 desc;
 
--- 4. (Opcional) Borrar las filas de las pruebas automáticas cuando ya no se necesiten.
+-- 5. (Opcional) Borrar las filas de las pruebas automáticas cuando ya no se necesiten.
 -- delete from public.consulta where resultado like 'prueba%';

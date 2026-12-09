@@ -1,0 +1,25 @@
+// Arquitectura de componentes de Ruta Segura Bogotá (tema D).
+digraph A {
+  graph [rankdir=TB, fontname="Liberation Sans", fontsize=15, nodesep=0.5, ranksep=0.65, pad=0.15, newrank=true]
+  node  [shape=box, style="rounded,filled", fontname="Liberation Sans", fontsize=15, margin="0.18,0.1", penwidth=1.3]
+  edge  [fontname="Liberation Sans", fontsize=13, color="#5E5A52", fontcolor="#2B2A27", penwidth=1.3, arrowsize=0.8]
+
+  nav [label=<<B>Navegador de la persona</B><BR/>mapa (Leaflet) y cálculo de rutas<BR/>Dijkstra con riesgo>, fillcolor="#E6F4EC", color="#3FA66F"]
+
+  subgraph cluster_render {
+    label=<<B>Render · </B>plan gratuito>; labeljust=l; style="rounded"; color="#9A948A"; fontcolor="#2B2A27"; margin=14
+    estatico [label=<<B>Sitio estático</B><BR/>página, código y datos JSON<BR/>no se duerme>, fillcolor="#E6F4EC", color="#3FA66F"]
+    api [label=<<B>API en Python</B><BR/>datos del mapa, consultas y búsqueda<BR/>CORS · 60 solicitudes/min por IP<BR/>se duerme tras 15 min>, fillcolor="#E6F4EC", color="#3FA66F"]
+  }
+  teselas [label=<<B>Teselas de OpenStreetMap</B><BR/>mapa de fondo>, fillcolor="#F3F1EC", color="#8C857A"]
+  supabase [shape=cylinder, style=filled, label=<<B>Supabase</B><BR/>PostgreSQL + PostGIS<BR/>consultas y datos del mapa>, fillcolor="#E8EEF7", color="#4A6FA5", margin="0.15,0.12"]
+  nominatim [label=<<B>Nominatim</B><BR/>1 solicitud/s · caché>, fillcolor="#F3F1EC", color="#8C857A"]
+
+  nav -> teselas [label=" teselas"]
+  nav -> estatico [label=" página\n (datos de respaldo)"]
+  nav -> api [label=" datos, registro\n y búsqueda"]
+  api -> supabase [label=" lectura e INSERT"]
+  api -> nominatim [label=" búsqueda"]
+  { rank=same; teselas; estatico; api }
+  { rank=same; supabase; nominatim }
+}

@@ -19,7 +19,7 @@ from backend.api.manejador import Manejador  # noqa: E402
 
 CONSULTA = {"periodo_desde": "2021-01", "periodo_hasta": "2021-12", "franja": "noche", "nivel": "medio",
             "distancia_corta_m": 1200, "riesgo_corta": 2340, "distancia_alternativa_m": 1380,
-            "riesgo_alternativa": 1610, "tiempo_calculo_ms": 85, "resultado": "ok"}
+            "riesgo_alternativa": 1610, "tiempo_calculo_ms": 85, "resultado": "ok", "fuente_datos": "supabase"}
 WEB = "https://web-de-prueba.onrender.com"
 Manejador.log_message = lambda *args: None
 
@@ -123,7 +123,7 @@ class PruebaDelModoApi(unittest.TestCase):
         self.assertEqual(codigo, 200)
         self.assertTrue(cuerpo["ok"])
         self.assertEqual(encabezados["Access-Control-Allow-Origin"], WEB)
-        self.assertEqual(encabezados["Access-Control-Expose-Headers"], "Retry-After")
+        self.assertEqual(encabezados["Access-Control-Expose-Headers"], "Retry-After, X-Origen-Datos")
         self.assertEqual(encabezados["Cache-Control"], "no-store")
         self.assertIn("max-age", encabezados["Strict-Transport-Security"])
 

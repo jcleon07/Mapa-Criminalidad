@@ -14,7 +14,10 @@ Partes:
      (los del último banco_rutas), con 6 descargas en paralelo como un navegador. Se repite 3 veces.
   4. 20 usuarios simultáneos descargando los archivos de arranque (comprueba que el sitio no falla).
      Comparten tu conexión, así que el tiempo por usuario no representa 20 celulares independientes.
-  5. RNF_01 de punta a punta: descarga medida + cálculo (p95 del banco), y estimación a 5, 10 y 20 Mbps.
+  5. Los mismos datos desde la base (Supabase) por la API: arranque (sectores, hurtos, índice) y las celdas
+     de cada viaje en una sola solicitud POST /api/red/celdas. Espera un minuto antes, por el límite por IP.
+  6. RNF_01 de punta a punta: descarga medida + cálculo (p95 del banco), y estimación a 5, 10 y 20 Mbps,
+     con los archivos del sitio estático y con la base.
 """
 import argparse
 import glob
@@ -169,14 +172,41 @@ def main():
     decir(f"Errores: {sum(r[2] for r in resultados)} · tiempo por usuario: mediana {percentil([r[0] for r in resultados], .5):.1f} s, "
           f"peor {max(r[0] for r in resultados):.1f} s (los 20 comparten tu conexión).")
 
-    decir("\n## 5. RNF_01 de punta a punta (≤ 5 s): descarga de celdas + cálculo")
-    decir("| Tramo | Cálculo p95 (s) | Descarga medida (s) | Total medido (s) | A 5 Mbps (s) | A 10 Mbps (s) | A 20 Mbps (s) |\n|---|---|---|---|---|---|---|")
+    decir("\n## 5. Los mismos datos desde la base (API → Supabase), 3 repeticiones")
+    decir("Espera de 61 s para no superar el límite de 60 solicitudes por minuto por IP…")
+    time.sleep(61)
+    pedir(f"{API}/api/salud", espera=180)
+    decir("| Qué | Solicitudes | KB transferidos | Mejor (s) | Peor (s) | Errores |\n|---|---|---|---|---|---|")
+    desde_base = {}
+    rutas_base = ["/api/datos/sectores", "/api/datos/hurtos", "/api/red/indice"]
+    for nombre, rutas in conjuntos:
+        tiempos, kb, errores = [], 0, 0
+        for _ in range(3):
+            inicio = time.perf_counter()
+            if nombre == "Arranque de la app":
+                with ThreadPoolExecutor(3) as grupo:
+                    resultados = list(grupo.map(lambda ruta: pedir(API + ruta, comprimido=True), rutas_base))
+            else:
+                claves = [r.split("c_")[1].removesuffix(".json") for r in rutas]
+                resultados = [pedir(f"{API}/api/red/celdas", {"claves": claves}, comprimido=True)]
+            tiempos.append(time.perf_counter() - inicio)
+            kb = sum(r[1] for r in resultados) / 1024
+            errores += sum(1 for r in resultados if r[0] != 200)
+        desde_base[nombre] = (min(tiempos), max(tiempos), kb)
+        cuantas = 3 if nombre == "Arranque de la app" else 1
+        decir(f"| {nombre} | {cuantas} | {kb:.0f} | {min(tiempos):.2f} | {max(tiempos):.2f} | {errores} |")
+    decir("El arranque desde la base solo trae los datos (sectores, hurtos e índice); el código sigue saliendo del sitio estático.")
+
+    decir("\n## 6. RNF_01 de punta a punta (≤ 5 s): descarga de celdas + cálculo")
+    decir("| Tramo | Cálculo p95 (s) | Descarga archivos (s) | Total archivos (s) | Descarga base (s) | Total base (s) | A 5 Mbps (s) | A 10 Mbps (s) | A 20 Mbps (s) |\n|---|---|---|---|---|---|---|---|---|")
     for nombre, _ in conjuntos[1:]:
         tramo = nombre.split("de ")[1].split(" (")[0]
         calculo = banco["por_tramo"][tramo]["frio"]["p95"] / 1000
         mejor, peor, kb = medidas[nombre]
+        peor_base = desde_base[nombre][1]
         estimar = lambda velocidad: kb * 1024 * 8 / (velocidad * 1e6) + calculo
-        decir(f"| {tramo} | {calculo:.2f} | {peor:.2f} | {peor + calculo:.2f} | {estimar(5):.1f} | {estimar(10):.1f} | {estimar(20):.1f} |")
+        decir(f"| {tramo} | {calculo:.2f} | {peor:.2f} | {peor + calculo:.2f} | {peor_base:.2f} | {peor_base + calculo:.2f} | "
+              f"{estimar(5):.1f} | {estimar(10):.1f} | {estimar(20):.1f} |")
     decir("\nCálculo: banco_rutas en " + banco["equipo"]["cpu"] + ". Descarga: tu conexión (peor de 3). "
           "Las celdas ya descargadas quedan en memoria durante la sesión: solo la primera consulta de una zona paga la descarga.")
 

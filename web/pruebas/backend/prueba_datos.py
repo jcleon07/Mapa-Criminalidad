@@ -68,6 +68,14 @@ class PruebaDeDatos(unittest.TestCase):
         self.assertIn("187 vías en 1 celdas descargadas; 185 transitables a pie", self.construir.stdout)
         self.assertIn("(1 descartados por estar en islas sin conexión)", self.construir.stdout)
 
+    def test_ids_de_openstreetmap_para_la_base(self):
+        """datos/red_osm.json: un id de OSM por nodo y una vía (con su nombre) por tramo, en el orden de la red."""
+        osm = json.loads((self.carpeta / "datos" / "red_osm.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(osm["nodos"]), self.indice["nodos"])
+        self.assertEqual(len(osm["tramos"]), self.indice["tramos"])
+        self.assertEqual(len(set(osm["nodos"])), len(osm["nodos"]))
+        self.assertTrue(all(len(tramo) == 2 and isinstance(tramo[0], int) for tramo in osm["tramos"]))
+
     def test_carga_normalizacion_y_emparejamiento(self):
         self.assertIsNotNone(self.hurtos, self.cargar.stdout + self.cargar.stderr)
         resumen = self.hurtos["resumen"]

@@ -21,8 +21,10 @@ def main():
     puerto_render = os.environ.get("PORT")
     puerto = args.puerto or (int(puerto_render) if puerto_render else 8000)
     servidor = crear_servidor(puerto, args.publico or bool(puerto_render))
-    modo = "solo API" if servidor.RequestHandlerClass.ajustes["modo_api"] else "aplicación y API"
-    print(f"Ruta Segura Bogotá ({modo}) en el puerto {puerto}  (Ctrl+C para detener)", flush=True)
+    manejador = servidor.RequestHandlerClass
+    modo = "solo API" if manejador.ajustes["modo_api"] else "aplicación y API"
+    print(f"Ruta Segura Bogotá ({modo}) en el puerto {puerto}; consultas en {manejador.almacen.nombre}, "
+          f"datos del mapa desde {manejador.datos.nombre}  (Ctrl+C para detener)", flush=True)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:

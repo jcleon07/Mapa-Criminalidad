@@ -20,7 +20,7 @@ import { conectarPeriodo, llenarPeriodo, mostrarPeriodo, periodoPorDefecto } fro
 import { conectarSecciones, resumirSeccion } from './interfaz/secciones.js';
 import { elegirActivo, mostrarCoberturaParcial } from './interfaz/trayecto.js';
 import { baseDeLaApi } from './servicios/api.js';
-import { cargarBase, cargarConfig, Red } from './servicios/carga.js';
+import { cargarConfig, FuenteDeDatos, Red } from './servicios/carga.js';
 import { LimiteDeConsultas, RegistroAnonimo } from './servicios/registro.js';
 
 function conectarEventos() {
@@ -61,7 +61,8 @@ async function iniciar() {
   }
   const { config } = estado;
   servicios.limite = new LimiteDeConsultas(config.limite_solicitudes_por_minuto);
-  servicios.registro = new RegistroAnonimo(servicios.limite, baseDeLaApi(config));
+  servicios.datos = new FuenteDeDatos(config, baseDeLaApi(config));
+  servicios.registro = new RegistroAnonimo(servicios.limite, baseDeLaApi(config), () => servicios.datos.origen);
   servicios.registro.despertar(); // sin await: el servidor despierta mientras la persona usa el mapa
   servicios.mapa = new Mapa(L, $('mapa'), config, {
     alClic: (lat, lon) => fijarPunto(estado.activo, lat, lon),
@@ -74,7 +75,7 @@ async function iniciar() {
   conectarLeyenda();
 
   try {
-    const base = await cargarBase();
+    const base = await servicios.datos.cargarBase();   // de la base de datos, o de los archivos si la API no responde
     estado.sectores = base.sectores.sectores;
     estado.descarga = base.sectores;
     estado.hurtos = base.hurtos;
@@ -85,7 +86,7 @@ async function iniciar() {
   }
   estado.indice = new IndiceDeSectores(estado.sectores);
   try {
-    estado.red = await Red.abrir();
+    estado.red = await Red.abrir(servicios.datos);
     mostrarCoberturaParcial();
   } catch {
     estado.red = null;

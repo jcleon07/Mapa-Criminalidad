@@ -23,6 +23,7 @@ export const servicios = {
   mapa: null,       // interfaz/mapa.js
   limite: null,     // LimiteDeConsultas
   registro: null,   // RegistroAnonimo
+  datos: null,      // FuenteDeDatos: base de datos (por la API) o archivos de respaldo
 };
 
 export function franjaActual() {

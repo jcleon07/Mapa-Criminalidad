@@ -2,7 +2,8 @@
 //
 // El registro nunca incluye coordenadas, direcciones ni identificadores de la persona: solo
 // el periodo, la franja, el nivel, la distancia y R(P) de las rutas, el tiempo de cálculo y,
-// si la consulta falló, el tipo de error. El backend valida los campos y no guarda la dirección IP.
+// si la consulta falló, el tipo de error, y de dónde salieron los datos (supabase o archivos), para medir
+// RNF_01 según el origen. El backend valida los campos y no guarda la dirección IP.
 //
 // El registro nunca detiene el cálculo de rutas: se envía sin esperar respuesta. Si el servidor
 // está dormido (Render lo apaga tras 15 min sin uso), las consultas esperan en memoria hasta que
@@ -37,13 +38,14 @@ export class LimiteDeConsultas {
 }
 
 const CAMPOS = ['periodo_desde', 'periodo_hasta', 'franja', 'nivel', 'distancia_corta_m', 'riesgo_corta',
-  'distancia_alternativa_m', 'riesgo_alternativa', 'tiempo_calculo_ms', 'resultado'];
+  'distancia_alternativa_m', 'riesgo_alternativa', 'tiempo_calculo_ms', 'resultado', 'fuente_datos'];
 
 export class RegistroAnonimo {
   /** estado: 'despertando' (aún no responde), 'disponible' o 'sin_servidor'. */
-  constructor(limite, base = 'api/') {
+  constructor(limite, base = 'api/', origenDeDatos = () => null) {
     this.limite = limite;
     this.base = base;
+    this.origenDeDatos = origenDeDatos;
     this.entradas = [];
     this.pendientes = [];
     this.estado = 'despertando';
@@ -66,6 +68,7 @@ export class RegistroAnonimo {
   async guardar(datos) {
     const entrada = {};
     for (const campo of CAMPOS) entrada[campo] = datos[campo] ?? null;
+    entrada.fuente_datos ??= this.origenDeDatos();
     this.entradas.push(entrada);
     if (this.estado === 'sin_servidor') return;
     if (this.estado === 'despertando') {
