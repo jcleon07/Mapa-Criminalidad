@@ -85,6 +85,11 @@ class PruebaDelServidor(unittest.TestCase):
         self.assertTrue(limitador.permitir("a", 61.5))
         self.assertNotIn("b", [ip for ip in limitador.marcas if limitador.marcas[ip]] if limitador.permitir("c", 200) else [])
 
+    def test_6_la_pagina_permite_enviar_el_referer_a_openstreetmap(self):
+        # OpenStreetMap bloquea las teselas pedidas sin Referer; la página no puede prohibirlo.
+        with urllib.request.urlopen(self.url + "/") as respuesta:
+            self.assertNotIn(respuesta.headers.get("Referrer-Policy"), ("no-referrer", "same-origin"))
+
     def test_5_solo_sirve_el_frontend(self):
         # El servidor local sirve únicamente la carpeta frontend/: nada del backend es alcanzable.
         for ruta in ("/registros/consultas.jsonl", "/datos/crudos/sectores.geojson", "/backend/api/servidor.py",

@@ -33,3 +33,6 @@ desktop.ini
 
 # --- Configuración local de asistentes de IA ------------------------------------------------
 .claude/settings.local.json
+
+.gemini/
+.impeccable/

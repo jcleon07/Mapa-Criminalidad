@@ -55,10 +55,12 @@ class Manejador(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
         if self.ajustes["modo_api"]:
             self.send_header("Strict-Transport-Security", "max-age=31536000")
         if self.es_api():
+            # Solo en la API. En la página no: el navegador debe enviar el Referer al pedir las teselas
+            # a tile.openstreetmap.org, que bloquea las solicitudes sin él (política de uso de teselas).
+            self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Cache-Control", "no-store")
             origen = self.origen()
             if origen:
