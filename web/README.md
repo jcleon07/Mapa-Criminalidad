@@ -66,7 +66,7 @@ El diseño sigue `DESIGN.md` (raíz del repositorio): fondo crema, un solo acent
 web/
   iniciar.py              prepara los datos que falten y abre la aplicación (modo local)
   package.json            npm test: pruebas del frontend
-  frontend/               lo que se publica como sitio estático (= repo prototipo_ruta_segura)
+  frontend/               lo que se publica como sitio estático (Render: Root Directory web/frontend)
     index.html, css/, vendor/
     config.json           parámetros del glosario: α, TOPE_DIST, franjas, ajuste, velocidad, límite, API...
     datos/                sectores, hurtos y red peatonal que lee la web (los genera el ETL)
