@@ -1,0 +1,9 @@
+{
+  "name": "ruta-segura-bogota-prototipo",
+  "private": true,
+  "type": "module",
+  "description": "Prototipo de Ruta Segura Bogotá (Sistemas de Información, UNAL)",
+  "scripts": {
+    "test": "node --test \"pruebas/frontend/*.test.js\""
+  }
+}

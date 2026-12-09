@@ -1,0 +1,44 @@
+"""Configuración del servicio: rutas del proyecto, config.json y variables de entorno.
+
+Variables de entorno (todas opcionales; en Render se ponen en Environment):
+  PORT                  puerto que asigna Render. Si existe, el servidor escucha en 0.0.0.0.
+  MODO                  "api" para no servir archivos estáticos (el frontend se publica aparte).
+  ORIGENES_PERMITIDOS   orígenes que pueden llamar a la API desde el navegador, separados por coma.
+  POSICION_IP_CLIENTE   posición, contada desde la derecha, de la IP del cliente en X-Forwarded-For.
+                        0 (por defecto) = usar la IP de la conexión. Ver seguridad.ip_del_cliente().
+  DIAGNOSTICO_IP        "1" activa GET /api/diagnostico-ip para comprobar POSICION_IP_CLIENTE.
+"""
+import json
+import os
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]          # carpeta web/
+FRONTEND = RAIZ / "frontend"                        # lo que se publica como sitio estático
+CONFIG_PUBLICA = FRONTEND / "config.json"           # la misma configuración que lee la web
+REGISTRO_LOCAL = RAIZ / "registros" / "consultas.jsonl"
+ORIGENES_LOCALES = "http://localhost:8000,http://127.0.0.1:8000"
+
+
+def leer_limite():
+    """Solicitudes por minuto por IP (RNF_02). Se comparte con la web, por eso está en config.json."""
+    try:
+        config = json.loads(CONFIG_PUBLICA.read_text(encoding="utf-8"))
+        return int(config.get("limite_solicitudes_por_minuto", 60))
+    except (OSError, ValueError):
+        return 60
+
+
+def leer_ajustes(entorno=None):
+    """Lee las variables de entorno una sola vez, al arrancar."""
+    entorno = os.environ if entorno is None else entorno
+    try:
+        posicion = max(0, int(entorno.get("POSICION_IP_CLIENTE", "0")))
+    except ValueError:
+        posicion = 0
+    origenes = entorno.get("ORIGENES_PERMITIDOS") or ORIGENES_LOCALES
+    return {
+        "modo_api": entorno.get("MODO", "").strip().lower() == "api",
+        "origenes": {o.strip().rstrip("/") for o in origenes.split(",") if o.strip()},
+        "posicion_ip": posicion,
+        "diagnostico_ip": entorno.get("DIAGNOSTICO_IP") == "1",
+    }

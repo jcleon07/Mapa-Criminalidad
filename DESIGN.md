@@ -1,6 +1,6 @@
 # DESIGN.md: Ruta Segura Bogotá
 
-Paleta verde de seguridad y maquetación del prototipo (valores de `prototipo/css/estilos.css`). Rótulos de `templates/behance_map.jpg` e íconos en círculo de `templates/map_figma.png`. **(est.)** = estimado de una captura.
+Paleta verde de seguridad y maquetación del prototipo (valores de `web/frontend/css/estilos.css`). Rótulos de `templates/behance_map.jpg` e íconos en círculo de `templates/map_figma.png`. **(est.)** = estimado de una captura.
 
 ## Color
 

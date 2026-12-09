@@ -1,0 +1,35 @@
+# Ruta Segura Bogotá: archivos que no se suben al repositorio.
+
+# --- Secretos -------------------------------------------------------------------------------
+# Las claves (Supabase, etc.) van en variables de entorno de Render, nunca en el repositorio.
+.env
+.env.*
+!.env.ejemplo
+
+# --- Datos que no se suben ------------------------------------------------------------------
+# Descargas originales de Catastro y OpenStreetMap (se regeneran con: python iniciar.py)
+web/datos/crudos/
+# Registro anónimo local de consultas (en producción va a la base de datos)
+web/registros/
+# Base DIJIN de hurtos: no se redistribuye; solo se publican totales por sector, mes y franja
+*.xlsb
+
+# --- Python ---------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Node -----------------------------------------------------------------------------------
+node_modules/
+
+# --- Sistema operativo y editores -----------------------------------------------------------
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# --- Configuración local de asistentes de IA ------------------------------------------------
+.claude/settings.local.json

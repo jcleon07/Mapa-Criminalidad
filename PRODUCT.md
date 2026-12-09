@@ -29,7 +29,7 @@ La comparación es explícita y cuantificada: dos rutas lado a lado, con distanc
 
 ## Operating Context
 
-- App web estática. El cálculo de rutas corre en el navegador; un servidor Python local (`prototipo/iniciar.py`) prepara los datos, sirve la app y guarda un registro anónimo de consultas.
+- App web estática. El cálculo de rutas corre en el navegador; un servidor Python local (`web/iniciar.py`) prepara los datos, sirve la app y guarda un registro anónimo de consultas.
 - `python iniciar.py --publico` permite abrirla desde un celular en la misma red wifi.
 - Sin servidor (por ejemplo en GitHub Pages) funciona igual, pero el registro anónimo queda solo en la memoria de la página.
 - Hoy la red de calles cubre una zona piloto (Teusaquillo y alrededores) salvo que se descargue toda la ciudad. El mapa marca la zona con rutas disponibles; el mapa de calor siempre cubre toda la ciudad.
@@ -39,7 +39,7 @@ La comparación es explícita y cuantificada: dos rutas lado a lado, con distanc
 - **Implementado (MUST):** mapa de OpenStreetMap con zoom a nivel de calle; mapa de calor por sector (capa activable); origen y destino con un clic o con teclado (O/D), ajustados al tramo más cercano (máximo 100 m); ruta más corta y ruta de menor exposición; distancia, tiempo, exposición, riesgo evitado y distancia extra; avisos cuando la alternativa coincide con la más corta o supera el tope de distancia; mensajes de error claros; periodo por mes y año y franja día/noche; panel "Acerca de los datos".
 - **Fuera de este prototipo (SHOULD/COULD):** búsqueda por dirección, ubicación actual, niveles de aversión al riesgo y rutas favoritas.
 - **Privacidad:** ningún origen ni destino sale del navegador; el servidor no guarda la IP. Límite de 60 solicitudes por minuto.
-- **Parámetros** en `prototipo/config.json` (α, tope de distancia, franjas, tolerancias), no en el código.
+- **Parámetros** en `web/frontend/config.json` (α, tope de distancia, franjas, tolerancias), no en el código.
 - **Terminología fija:** "Ruta más corta", "Ruta de menor exposición" (un solo nombre en todas partes), "Exposición" en lugar de "Riesgo R(P)", "riesgo relativo aproximado", "franja", "periodo". R se describe en palabras (por debajo, cerca, por encima o muy por encima del promedio).
 - **Atribución obligatoria:** © OpenStreetMap contributors (ODbL); UAECD, Catastro Distrital (CC BY 4.0); DIJIN, Policía Nacional (SIEDCO).
 
@@ -51,10 +51,10 @@ La comparación es explícita y cuantificada: dos rutas lado a lado, con distanc
 
 ## Evidence on Hand
 
-- Base DIJIN de hurto a personas (`580 VARIOS DELITOS BOGOT.xlsb`, fuera del repositorio); solo se guardan totales por sector, mes y franja en `prototipo/datos/hurtos.json`.
+- Base DIJIN de hurto a personas (`580 VARIOS DELITOS BOGOT.xlsb`, fuera del repositorio); solo se guardan totales por sector, mes y franja en `web/frontend/datos/hurtos.json`.
 - Sectores y localidades de Catastro Distrital; calles de OpenStreetMap.
 - Entregables del Hito 1 en `Entregas/Hito_1/` (diagnóstico, product discovery, ingeniería de procesos, especificación de requerimientos).
-- `prototipo/ACCESIBILIDAD.md`: revisión WCAG 2.2 AA y evaluación con las heurísticas de Nielsen.
+- `web/docs/ACCESIBILIDAD.md`: revisión WCAG 2.2 AA y evaluación con las heurísticas de Nielsen.
 - No hay testimonios, resultados de pruebas con usuarios ni métricas de uso. No inventarlos.
 
 ## Product Principles

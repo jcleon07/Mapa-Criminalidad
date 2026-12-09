@@ -1,6 +1,6 @@
 # Ruta Segura Bogotá
 
-Proyecto de Sistemas de Información (UNAL). El prototipo está en `prototipo/`; ver `prototipo/README.md`.
+Proyecto de Sistemas de Información (UNAL). El prototipo está en `web/`; ver `web/README.md`.
 
 Sistema visual (colores, forma, tipografía, espaciado):
 
@@ -9,4 +9,6 @@ Sistema visual (colores, forma, tipografía, espaciado):
 ## Reglas
 
 - Cada vez que termines una página, ejecuta `/impeccable polish` sobre ella antes de darla por terminada.
-- Versión publicada para pruebas: https://jcleon07.github.io/prototipo_ruta_segura/ (repo `jcleon07/prototipo_ruta_segura`, copia local en `../prototipo_ruta_segura`). Cada cambio en `prototipo/` debe copiarse también a ese repo: solo `index.html`, `config.json`, `css/`, `js/`, `vendor/`, `datos/sectores.json`, `datos/hurtos.json` y `datos/red/`. Nunca scripts, pruebas, `registros/` ni `datos/crudos/`.
+- Organización: `web/frontend/` (sitio estático), `web/backend/api/` (servicio web) y `web/backend/etl/` (preparación de datos). Ver `web/README.md`.
+- Versión publicada: repo `jcleon07/prototipo_ruta_segura` (copia local en `../prototipo_ruta_segura`), desplegado como sitio estático en Render (y en GitHub Pages hasta que se desactive). Cada cambio en `web/frontend/` debe copiarse a la raíz de ese repo: el contenido completo de `frontend/`, nada más (nunca `backend/`, pruebas, `registros/` ni `datos/`).
+- La API (`web/backend/api/`) se despliega en Render como servicio web desde este repo (rama `prototype`, carpeta `web`, `python -m backend.api`).
