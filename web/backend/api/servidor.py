@@ -3,8 +3,10 @@ import sys
 from http.server import ThreadingHTTPServer
 
 from .almacenamiento import AlmacenArchivo, AlmacenSupabase
-from .configuracion import REGISTRO_LOCAL, leer_ajustes, leer_limite, leer_supabase
+from .configuracion import REGISTRO_LOCAL, leer_ajustes, leer_limite, leer_nominatim, leer_supabase
+from .direcciones import BuscadorDeDirecciones, ClienteNominatim
 from .manejador import Manejador
+from .perimetro import PerimetroPerezoso
 from .seguridad import Limitador
 
 
@@ -19,7 +21,13 @@ def crear_almacen(entorno=None, modo_api=False):
     return AlmacenArchivo(REGISTRO_LOCAL)
 
 
-def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=None):
+def crear_buscador(entorno=None):
+    nominatim = leer_nominatim(entorno)
+    return BuscadorDeDirecciones(ClienteNominatim(nominatim["url"], nominatim["contacto"], nominatim["limites"]),
+                                 PerimetroPerezoso())
+
+
+def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=None, buscador=None):
     """Cada servidor recibe su propia subclase del manejador con su configuración.
 
     publico=False escucha solo en 127.0.0.1 (este computador); True en 0.0.0.0 (la red o Render).
@@ -29,5 +37,6 @@ def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=Non
         "ajustes": ajustes,
         "limitador": Limitador(limite or leer_limite()),
         "almacen": almacen or crear_almacen(modo_api=ajustes["modo_api"]),
+        "buscador": buscador or crear_buscador(),
     })
     return ThreadingHTTPServer(("0.0.0.0" if publico else "127.0.0.1", puerto), clase)

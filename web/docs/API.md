@@ -55,6 +55,112 @@ El servidor agrega `fecha` (UTC, truncada al minuto) e inserta la fila en Supaba
 | `429` | más de 60 solicitudes por minuto (con `Retry-After: 60`) |
 | `503` | no se pudo guardar: Supabase respondió con error o no respondió en 5 s (en la consola queda solo el motivo, nunca los datos) |
 
+## `POST /api/direcciones` (HU_05, búsqueda por dirección)
+
+Busca una dirección de Bogotá y devuelve las opciones que caen dentro del perímetro urbano. El servidor
+consulta a **Nominatim**, el buscador de OpenStreetMap, y cumple su política de uso
+(https://operations.osmfoundation.org/policies/nominatim/): una solicitud por segundo para toda la
+aplicación, caché, aplicación identificada y atribución visible.
+
+**La dirección va en el cuerpo, nunca en la URL** (`GET /api/direcciones?...` responde 404).
+
+```
+POST /api/direcciones
+Content-Type: application/json
+
+{"direccion": "Cra 8 # 10-65"}
+```
+
+- `direccion`: texto de 1 a 150 caracteres; letras (con tildes), números, espacios y `# . , - / ° º`. Ningún otro campo.
+- El servidor normaliza la nomenclatura antes de buscar: `Cra 8 # 10-65` → `Carrera 8 10-65, Bogotá`
+  (también `Cl`, `Kr`, `AK`, `AC`, `Dg`, `Tv`, `Av`, `No.`, `N°`...).
+
+### Respuesta 200: con resultados
+
+```json
+{
+  "consulta": "Carrera 8 10-65, Bogotá",
+  "resultados": [
+    {"nombre": "Carrera 8 # 10-65", "detalle": "Centro Administrativo · Candelaria",
+     "lat": 4.5977, "lon": -74.0763, "tipo": "direccion"}
+  ],
+  "mensaje": null,
+  "atribucion": "Búsqueda: Nominatim. Datos © OpenStreetMap contributors, licencia ODbL."
+}
+```
+
+| Campo | Qué es |
+|---|---|
+| `resultados` | 0 a 5 opciones, todas dentro del perímetro urbano, sin repetidos, en el orden de relevancia de Nominatim |
+| `nombre` | vía y placa (`Carrera 8 # 10-65`) o nombre del lugar (`Plaza de Bolívar`) |
+| `detalle` | barrio catastral y localidad, para distinguir opciones parecidas |
+| `lat`, `lon` | coordenadas (6 decimales) para fijar el punto en el mapa |
+| `tipo` | `direccion` (se encontró la placa), `via` (solo la vía: ubicación aproximada) o `lugar` (sitio con nombre) |
+| `mensaje` | `null`, o un texto para mostrar tal cual (ver abajo) |
+| `atribucion` | texto que la pantalla **debe mostrar** junto a los resultados |
+
+### Respuesta 200: sin el número exacto (se muestra la vía)
+
+```json
+{"consulta": "Calle 26B 5-93, Bogotá",
+ "resultados": [{"nombre": "Calle 26B", "detalle": "...", "lat": 4.615, "lon": -74.068, "tipo": "via"}],
+ "mensaje": "No encontramos el número exacto. Te mostramos la vía: elige el punto más cercano en el mapa.",
+ "atribucion": "..."}
+```
+
+### Respuesta 200: no encontrada o fuera de Bogotá
+
+```json
+{"consulta": "Calle 999 999-99, Bogotá", "resultados": [],
+ "mensaje": "No encontramos esa dirección en Bogotá. Revisa la nomenclatura (por ejemplo, Calle 45 # 13-20) o marca el punto en el mapa.",
+ "atribucion": "..."}
+```
+
+Si Nominatim encontró algo pero fuera del perímetro urbano, `mensaje` es
+«Esa dirección está fuera del perímetro urbano de Bogotá. Elige un punto dentro de la ciudad.»
+
+### Errores
+
+| Código | Cuándo | Qué hacer en la pantalla |
+|---|---|---|
+| `400` | dirección vacía, muy larga, con caracteres no válidos u otros campos | mostrar `error` junto al campo |
+| `403` | origen no permitido (CORS) | — (no ocurre desde la web publicada) |
+| `429` | más de 60 solicitudes por minuto desde la misma IP | esperar `Retry-After` segundos |
+| `503` + `Retry-After: 3` | muchas búsquedas a la vez: esperar el turno superaría 6 s | mostrar `error`; permitir reintentar |
+| `503` | Nominatim no responde o rechazó la búsqueda | mostrar `error` y ofrecer marcar el punto en el mapa |
+
+### Reglas para la pantalla (tema C)
+
+1. **Sin autocompletar**: buscar solo cuando la persona confirma (botón «Buscar» o Enter). La política de
+   Nominatim prohíbe la búsqueda mientras se escribe.
+2. Mientras busca, desactivar el botón y mostrar «Buscando…». Puede tardar: 1 a 2 s normalmente y hasta
+   ~1 min si la API estaba dormida (Render gratuito). Usar un tiempo máximo de espera de 90 s.
+3. Si hay **varias opciones**, mostrarlas en una lista (`nombre` + `detalle`) para que la persona elija; con
+   una sola, se puede fijar directamente. Al elegir, fijar el punto con `lat` y `lon` como si se hubiera
+   tocado el mapa (HU_04: luego se ajusta a la calle más cercana).
+4. Si `tipo` es `via`, avisar que la ubicación es aproximada (el `mensaje` ya lo dice).
+5. Si no hay resultados o hay error, mostrar el texto y **ofrecer marcar el punto en el mapa** (HU_05).
+6. Mostrar siempre `atribucion` cerca de los resultados.
+7. **Privacidad**: avisar, por ejemplo en «Acerca de los datos», que el texto buscado se envía a Nominatim
+   (OpenStreetMap) para ubicarlo, y que la aplicación no lo guarda. Nominatim recibe la IP del servidor,
+   no la de la persona.
+
+### Ejemplo en JavaScript
+
+```js
+import { baseDeLaApi, pedirConEspera } from './servicios/api.js';
+
+const respuesta = await pedirConEspera(`${baseDeLaApi(estado.config)}direcciones`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ direccion: texto }),
+}, 90000);
+const cuerpo = await respuesta.json();
+if (!respuesta.ok) mostrarError(cuerpo.error);
+else if (cuerpo.resultados.length === 0) mostrarError(cuerpo.mensaje);   // + ofrecer marcar en el mapa
+else mostrarOpciones(cuerpo.resultados, cuerpo.mensaje, cuerpo.atribucion);
+```
+
 ## `GET /api/diagnostico-ip` (temporal)
 
 Solo existe con `DIAGNOSTICO_IP=1`. Sirve para fijar `POSICION_IP_CLIENTE` en Render sin mostrar ninguna IP:
@@ -75,3 +181,5 @@ Solo existe con `DIAGNOSTICO_IP=1`. Sirve para fijar `POSICION_IP_CLIENTE` en Re
 | `DIAGNOSTICO_IP` | no definida (solo `1` mientras se comprueba) | activa `/api/diagnostico-ip` |
 | `SUPABASE_URL` | `https://<proyecto>.supabase.co` | proyecto de Supabase (debe ser https) |
 | `SUPABASE_CLAVE_SECRETA` | `sb_secret_...` (solo en Render) | clave secreta para insertar; nunca en el repositorio ni en el chat |
+| `NOMINATIM_CONTACTO` | `jualopezle@unal.edu.co` | contacto en el User-Agent que identifica la aplicación ante Nominatim |
+| `NOMINATIM_URL` | no definida (usa `https://nominatim.openstreetmap.org`) | permite cambiar de servicio si OpenStreetMap lo pide |

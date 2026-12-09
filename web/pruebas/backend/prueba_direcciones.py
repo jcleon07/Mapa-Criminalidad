@@ -1,0 +1,293 @@
+"""Pruebas de la búsqueda de direcciones (HU_05) con un Nominatim falso local.
+
+    python -m unittest discover -s pruebas/backend -p "prueba_*.py"     (desde la carpeta web/)
+
+No se conecta a Nominatim: un servidor local imita su API y registra lo que recibe.
+Las direcciones reales se prueban aparte con pruebas/despliegue/probar_direcciones.py.
+"""
+import io
+import json
+import sys
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from contextlib import redirect_stderr
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ))
+from backend.api import configuracion, servidor  # noqa: E402
+from backend.api.almacenamiento import AlmacenArchivo  # noqa: E402
+from backend.api.direcciones import (BuscadorDeDirecciones, CacheEnMemoria, ClienteNominatim, ErrorDeBusqueda,  # noqa: E402
+                                     Ocupado, TurnoGlobal, normalizar, solo_la_via, validar_direccion)
+from backend.api.manejador import Manejador  # noqa: E402
+from backend.api.perimetro import Perimetro, PerimetroPerezoso  # noqa: E402
+
+Manejador.log_message = lambda *args: None
+PLAZA_DE_BOLIVAR = (4.5981, -74.0760)
+SOACHA = (4.5794, -74.2168)          # otro municipio: fuera del perímetro urbano de Bogotá
+LIMITES = [[4.40, -74.30], [4.90, -73.95]]
+
+
+def resultado(lat, lon, nombre="Lugar", via=None, placa=None, categoria="place"):
+    direccion = {k: v for k, v in (("road", via), ("house_number", placa)) if v}
+    return {"lat": str(lat), "lon": str(lon), "name": nombre, "display_name": f"{nombre}, Bogotá, Colombia",
+            "category": categoria, "addresstype": "road" if categoria == "highway" else "place", "address": direccion}
+
+
+class NominatimFalso(BaseHTTPRequestHandler):
+    """Responde GET /search según `respuestas` (consulta -> lista); registra cada petición."""
+    respuestas = {}
+    recibidas = []
+    codigo = 200
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        partes = urllib.parse.urlsplit(self.path)
+        parametros = dict(urllib.parse.parse_qsl(partes.query))
+        type(self).recibidas.append({"ruta": partes.path, "parametros": parametros, "agente": self.headers.get("User-Agent"),
+                                     "momento": time.monotonic()})
+        cuerpo = json.dumps(self.respuestas.get(parametros.get("q"), [])).encode() if self.codigo == 200 else b"{}"
+        self.send_response(self.codigo)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+
+class ClienteFalso:
+    def __init__(self, respuestas):
+        self.respuestas, self.consultas = respuestas, []
+
+    def buscar(self, consulta, cantidad=5):
+        self.consultas.append(consulta)
+        return self.respuestas.get(consulta, [])
+
+
+class TurnoSinEspera(TurnoGlobal):
+    def esperar(self):
+        pass
+
+
+PERIMETRO = PerimetroPerezoso()
+
+
+class PruebaNormalizacion(unittest.TestCase):
+    def test_abreviaturas_de_bogota(self):
+        casos = {
+            "Cra 8 # 10-65": "Carrera 8 10-65, Bogotá",
+            "Kr 45 26-85": "Carrera 45 26-85, Bogotá",
+            "Cl 11 No. 4-14": "Calle 11 4-14, Bogotá",
+            "AK 60 # 57-60": "Avenida Carrera 60 57-60, Bogotá",
+            "Av Cra 15 # 124-30": "Avenida Carrera 15 124-30, Bogotá",
+            "Cra. 1 # 18A-12": "Carrera 1 18A-12, Bogotá",
+            "Dg 61C # 26-36": "Diagonal 61C 26-36, Bogotá",
+            "Tv 19 # 6 - 10 sur": "Transversal 19 6-10 Sur, Bogotá",
+            "calle 45 # 13-20, Bogotá D.C.": "Calle 45 13-20, Bogotá",
+            "Plaza de Bolívar": "Plaza de Bolívar, Bogotá",
+            "Acacias": "Acacias, Bogotá",                 # «ac» solo es abreviatura como palabra suelta
+        }
+        for entrada, esperado in casos.items():
+            self.assertEqual(normalizar(entrada), esperado, entrada)
+
+    def test_solo_la_via(self):
+        self.assertEqual(solo_la_via("Calle 26B 5-93, Bogotá"), "Calle 26B, Bogotá")
+        self.assertIsNone(solo_la_via("Plaza de Bolívar, Bogotá"))
+
+    def test_validacion_de_la_entrada(self):
+        self.assertEqual(validar_direccion({"direccion": "  Cra 8   # 10-65 "})[0], "Cra 8 # 10-65")
+        for malo in ({"direccion": ""}, {"direccion": 45}, {"direccion": "x" * 151}, {"direccion": "<script>"},
+                     {"direccion": "Cra 8", "lat": 4.6}, []):
+            self.assertIsNone(validar_direccion(malo)[0], malo)
+
+
+class PruebaPerimetro(unittest.TestCase):
+    def test_puntos_reales(self):
+        self.assertGreaterEqual(PERIMETRO.sector_en(*PLAZA_DE_BOLIVAR), 0)
+        self.assertEqual(PERIMETRO.sector_en(*SOACHA), -1)
+        self.assertEqual(PERIMETRO.sector_en(4.0, -74.2), -1)           # Sumapaz rural
+        self.assertIn("·", PERIMETRO.describir(PERIMETRO.sector_en(*PLAZA_DE_BOLIVAR)))
+
+    def test_hueco_queda_fuera(self):
+        cuadro = [0, 0, 10, 0, 10, 10, 0, 10]
+        hueco = [4, 4, 6, 4, 6, 6, 4, 6]
+        perimetro = Perimetro([{"n": "PRUEBA", "p": [[cuadro, hueco]]}])
+        self.assertEqual(perimetro.sector_en(2, 2), 0)
+        self.assertEqual(perimetro.sector_en(5, 5), -1)
+
+
+class PruebaCacheYTurno(unittest.TestCase):
+    def test_cache_por_hash_con_vencimiento(self):
+        ahora = [0.0]
+        cache = CacheEnMemoria(duracion=10, maximo=2, reloj=lambda: ahora[0])
+        cache.guardar("Calle 45 13-20, Bogotá", {"r": 1})
+        self.assertEqual(cache.leer("calle 45 13-20, bogotá"), {"r": 1})
+        self.assertTrue(all(len(llave) == 64 and "Calle" not in llave for llave in cache.datos))   # no guarda el texto
+        ahora[0] = 11
+        self.assertIsNone(cache.leer("Calle 45 13-20, Bogotá"))
+        for i in range(3):
+            cache.guardar(f"x{i}", i)
+        self.assertEqual(len(cache.datos), 2)                                             # sale la más antigua
+
+    def test_turno_global_una_por_segundo(self):
+        reloj = [100.0]
+        esperas = []
+        turno = TurnoGlobal(intervalo=1.0, espera_maxima=2.5, reloj=lambda: reloj[0], dormir=esperas.append)
+        for _ in range(3):
+            turno.esperar()
+        self.assertEqual(esperas, [1.0, 2.0])               # la 2.ª espera 1 s y la 3.ª, 2 s
+        with self.assertRaises(Ocupado):
+            turno.esperar()                                  # la 4.ª tendría que esperar 3 s > 2.5 s
+
+    def test_turno_global_con_hilos_reales(self):
+        turno, momentos = TurnoGlobal(intervalo=0.3, espera_maxima=5), []
+        hilos = [threading.Thread(target=lambda: (turno.esperar(), momentos.append(time.monotonic()))) for _ in range(4)]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+        momentos.sort()
+        self.assertTrue(all(b - a >= 0.28 for a, b in zip(momentos, momentos[1:])), momentos)
+
+
+class PruebaBuscador(unittest.TestCase):
+    def buscador(self, respuestas):
+        cliente = ClienteFalso(respuestas)
+        return BuscadorDeDirecciones(cliente, PERIMETRO, turno=TurnoSinEspera()), cliente
+
+    def test_varias_opciones_dentro_del_perimetro_sin_repetidos(self):
+        b, _ = self.buscador({"Carrera 7 40-62, Bogotá": [
+            resultado(4.6286, -74.0646, "Edificio", "Carrera 7", "40-62"),
+            resultado(4.6286, -74.0646, "Edificio", "Carrera 7", "40-62"),       # repetido
+            resultado(4.6100, -74.0700, "Otra", "Carrera 7", "40-62"),
+            resultado(*SOACHA, "En Soacha", "Carrera 7", "40-62"),                # fuera del perímetro
+        ]})
+        respuesta = b.buscar("Cra 7 # 40-62")
+        self.assertEqual(len(respuesta["resultados"]), 2)
+        primero = respuesta["resultados"][0]
+        self.assertEqual(primero["nombre"], "Carrera 7 # 40-62")
+        self.assertEqual(primero["tipo"], "direccion")
+        self.assertIn("·", primero["detalle"])
+        self.assertIsNone(respuesta["mensaje"])
+        self.assertIn("OpenStreetMap", respuesta["atribucion"])
+
+    def test_sin_numero_exacto_muestra_la_via(self):
+        b, cliente = self.buscador({"Calle 26B, Bogotá": [resultado(4.6150, -74.0680, "Calle 26B", categoria="highway")]})
+        respuesta = b.buscar("Cl 26B # 5-93")
+        self.assertEqual(cliente.consultas, ["Calle 26B 5-93, Bogotá", "Calle 26B, Bogotá"])
+        self.assertEqual(respuesta["resultados"][0]["tipo"], "via")
+        self.assertIn("número exacto", respuesta["mensaje"])
+
+    def test_no_encontrada_y_fuera_del_perimetro(self):
+        b, _ = self.buscador({"Parque de Soacha, Bogotá": [resultado(*SOACHA, "Parque de Soacha")]})
+        self.assertIn("fuera del perímetro", b.buscar("Parque de Soacha")["mensaje"])
+        vacia = b.buscar("Calle 999 # 999-99")
+        self.assertEqual(vacia["resultados"], [])
+        self.assertIn("No encontramos", vacia["mensaje"])
+        self.assertIn("marca el punto en el mapa", vacia["mensaje"])
+
+    def test_la_segunda_busqueda_igual_sale_de_la_cache(self):
+        b, cliente = self.buscador({"Plaza de Bolívar, Bogotá": [resultado(*PLAZA_DE_BOLIVAR, "Plaza de Bolívar")]})
+        b.buscar("Plaza de Bolívar")
+        b.buscar("plaza de bolívar")
+        self.assertEqual(cliente.consultas, ["Plaza de Bolívar, Bogotá"])
+
+
+class PruebaApiDirecciones(unittest.TestCase):
+    """De punta a punta: navegador -> API -> Nominatim falso."""
+
+    @classmethod
+    def setUpClass(cls):
+        NominatimFalso.respuestas = {"Carrera 8 10-65, Bogotá": [resultado(4.5977, -74.0763, "Palacio Liévano", "Carrera 8", "10-65")]}
+        cls.nominatim = ThreadingHTTPServer(("127.0.0.1", 0), NominatimFalso)
+        threading.Thread(target=cls.nominatim.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{cls.nominatim.server_address[1]}"
+        cls.buscador = BuscadorDeDirecciones(ClienteNominatim(url, "contacto@ejemplo.edu.co", LIMITES, espera=3), PERIMETRO,
+                                             turno=TurnoGlobal(intervalo=0.2))
+        cls.http = servidor.crear_servidor(0, ajustes=configuracion.leer_ajustes({}), limite=100,
+                                           almacen=AlmacenArchivo(Path("/nonexistent/x")), buscador=cls.buscador)
+        threading.Thread(target=cls.http.serve_forever, daemon=True).start()
+        cls.url = f"http://127.0.0.1:{cls.http.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls):
+        for s in (cls.http, cls.nominatim):
+            s.shutdown()
+            s.server_close()
+
+    def setUp(self):
+        NominatimFalso.recibidas = []
+        NominatimFalso.codigo = 200
+        self.buscador.cache = CacheEnMemoria()
+
+    def post(self, cuerpo):
+        peticion = urllib.request.Request(self.url + "/api/direcciones", data=json.dumps(cuerpo).encode(),
+                                          headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(peticion) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, json.loads(e.read())
+
+    def test_busca_y_cumple_la_politica_de_nominatim(self):
+        consola = io.StringIO()
+        with redirect_stderr(consola):
+            codigo, cuerpo = self.post({"direccion": "Cra 8 # 10-65"})
+        self.assertEqual(codigo, 200)
+        self.assertEqual(cuerpo["resultados"][0]["nombre"], "Carrera 8 # 10-65")
+        peticion = NominatimFalso.recibidas[0]
+        self.assertEqual(peticion["ruta"], "/search")
+        self.assertIn("RutaSeguraBogota", peticion["agente"])                 # aplicación identificada
+        self.assertIn("contacto@ejemplo.edu.co", peticion["agente"])
+        p = peticion["parametros"]
+        self.assertEqual((p["countrycodes"], p["bounded"], p["viewbox"]), ("co", "1", "-74.3,4.9,-73.95,4.4"))
+        self.assertNotIn("10-65", consola.getvalue())                         # la dirección no va a la consola
+
+    def test_la_direccion_no_puede_ir_en_la_url(self):
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(self.url + "/api/direcciones?direccion=Cra%208%20%23%2010-65")
+        self.assertEqual(error.exception.code, 404)
+        error.exception.close()
+        self.assertEqual(NominatimFalso.recibidas, [])
+
+    def test_entrada_invalida(self):
+        self.assertEqual(self.post({"direccion": ""})[0], 400)
+        self.assertEqual(self.post({"direccion": "Cra 8", "lat": 4.6})[0], 400)
+
+    def test_nominatim_caido_responde_503_con_mensaje_claro(self):
+        NominatimFalso.codigo = 503
+        consola = io.StringIO()
+        with redirect_stderr(consola):
+            codigo, cuerpo = self.post({"direccion": "Calle 72 # 10-07"})
+        self.assertEqual(codigo, 503)
+        self.assertIn("Marca el punto en el mapa", cuerpo["error"])
+        self.assertIn("Nominatim respondió 503", consola.getvalue())
+        self.assertNotIn("72", consola.getvalue())
+
+    def test_busquedas_simultaneas_respetan_el_turno(self):
+        hilos = [threading.Thread(target=self.post, args=({"direccion": f"Calle {i} # 1-1"},)) for i in range(3)]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+        momentos = sorted(r["momento"] for r in NominatimFalso.recibidas)
+        self.assertGreaterEqual(len(momentos), 3)
+        self.assertTrue(all(b - a >= 0.18 for a, b in zip(momentos, momentos[1:])), momentos)
+
+
+class PruebaCliente(unittest.TestCase):
+    def test_error_sin_la_direccion_en_el_mensaje(self):
+        with self.assertRaises(ErrorDeBusqueda) as error:
+            ClienteNominatim("http://127.0.0.1:9", "", LIMITES, espera=1).buscar("Calle 45 13-20, Bogotá")
+        self.assertNotIn("45", str(error.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

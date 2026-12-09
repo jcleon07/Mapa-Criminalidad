@@ -10,6 +10,8 @@ Variables de entorno (todas opcionales; en Render se ponen en Environment):
   SUPABASE_URL          dirección del proyecto de Supabase (https://<proyecto>.supabase.co).
   SUPABASE_CLAVE_SECRETA  clave secreta (sb_secret_...). Solo en Render, nunca en el repositorio.
                         Sin estas dos variables, las consultas se guardan en registros/consultas.jsonl.
+  NOMINATIM_URL         buscador de direcciones (por defecto, el servidor público de OpenStreetMap).
+  NOMINATIM_CONTACTO    correo que identifica la aplicación ante Nominatim (lo pide su política de uso).
 """
 import json
 import os
@@ -62,3 +64,20 @@ def leer_supabase(entorno=None):
     if partes.scheme != "https" and partes.hostname not in ("localhost", "127.0.0.1"):
         raise ValueError("SUPABASE_URL debe empezar por https://")
     return url, clave
+
+
+NOMINATIM_PUBLICO = "https://nominatim.openstreetmap.org"
+
+
+def leer_nominatim(entorno=None):
+    """URL del buscador, contacto y recuadro de Bogotá (mapa.limites de config.json)."""
+    entorno = os.environ if entorno is None else entorno
+    try:
+        limites = json.loads(CONFIG_PUBLICA.read_text(encoding="utf-8"))["mapa"]["limites"]
+    except (OSError, ValueError, KeyError):
+        limites = [[4.40, -74.30], [4.90, -73.95]]
+    return {
+        "url": (entorno.get("NOMINATIM_URL") or NOMINATIM_PUBLICO).strip(),
+        "contacto": (entorno.get("NOMINATIM_CONTACTO") or "").strip(),
+        "limites": limites,
+    }

@@ -2,6 +2,7 @@
 
   GET     /api/salud           responde si el servicio está vivo; la web lo llama al abrir para despertarlo
   POST    /api/consultas       guarda el registro anónimo de una consulta (HU_02e)
+  POST    /api/direcciones     busca una dirección de Bogotá (HU_05); la dirección va en el cuerpo, nunca en la URL
   OPTIONS /api/*               verificación previa de CORS
   GET     /api/diagnostico-ip  solo con DIAGNOSTICO_IP=1; comprueba POSICION_IP_CLIENTE sin mostrar IPs
   GET     /<archivo>           solo en modo local: la carpeta frontend/ (nada del backend es alcanzable)
@@ -14,6 +15,7 @@ from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler
 
 from .almacenamiento import ErrorDeAlmacen
+from .direcciones import ErrorDeBusqueda, Ocupado, validar_direccion
 from .configuracion import FRONTEND, leer_ajustes
 from .seguridad import ip_del_cliente, ip_valida, origen_permitido
 from .validacion import validar
@@ -25,6 +27,7 @@ class Manejador(SimpleHTTPRequestHandler):
     ajustes = leer_ajustes({})
     limitador = None
     almacen = None
+    buscador = None
     timeout = 15        # segundos: una conexión que no termina de enviar se cierra
     # En Windows el registro del sistema puede asociar .js con text/plain y el navegador rechaza los módulos.
     extensions_map = {
@@ -147,13 +150,16 @@ class Manejador(SimpleHTTPRequestHandler):
             self.responder(404, {"error": "No existe ese recurso."})
 
     def do_POST(self):
-        if self.ruta() != "/api/consultas":
+        if self.ruta() not in ("/api/consultas", "/api/direcciones"):
             self.responder(404, {"error": "No existe ese recurso."})
             return
         if not self.controles_api():
             return
         datos, respondido = self.leer_json()
         if respondido:
+            return
+        if self.ruta() == "/api/direcciones":
+            self.buscar_direccion(datos)
             return
         entrada, error = validar(datos)
         if error:
@@ -169,6 +175,21 @@ class Manejador(SimpleHTTPRequestHandler):
             self.responder(503, {"error": "No se pudo guardar la consulta. Intente más tarde."})
             return
         self.responder(201, {"ok": True})
+
+    def buscar_direccion(self, datos):
+        """HU_05. Nunca se escribe la dirección en la consola: solo el motivo si algo falla."""
+        texto, error = validar_direccion(datos)
+        if error:
+            self.responder(400, {"error": error})
+            return
+        try:
+            self.responder(200, self.buscador.buscar(texto))
+        except Ocupado:
+            self.responder(503, {"error": "Hay muchas búsquedas en este momento. Intenta de nuevo en unos segundos "
+                                          "o marca el punto en el mapa."}, {"Retry-After": "3"})
+        except ErrorDeBusqueda as fallo:
+            sys.stderr.write(f"No se pudo buscar una dirección: {fallo}\n")
+            self.responder(503, {"error": "El buscador de direcciones no está disponible ahora. Marca el punto en el mapa."})
 
     def diagnostico_ip(self):
         """Para comprobar POSICION_IP_CLIENTE en Render sin mostrar ninguna IP.

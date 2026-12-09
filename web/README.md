@@ -54,7 +54,7 @@ Mientras la red de calles no cubra toda la ciudad, el mapa marca con línea punt
 | RNF_06 | Teclado, contraste y escala distinguible con daltonismo | Ver `docs/ACCESIBILIDAD.md`: WCAG 2.2 AA, foco doble visible, escala de riesgo de luminosidad continua, rutas con trazo distinto |
 | RNF_07 | Valores iguales al cálculo manual; la alternativa nunca con más riesgo | `pruebas/frontend/riesgo.test.js`, `pruebas/frontend/rutas.test.js` |
 
-Las historias SHOULD y COULD (búsqueda por dirección, ubicación actual, niveles de aversión, rutas favoritas) no están en este prototipo.
+La búsqueda por dirección (HU_05, SHOULD) tiene servicio en el backend (`POST /api/direcciones`, ver `docs/API.md`); su pantalla es parte de la entrega final. Ubicación actual, niveles de aversión y rutas favoritas no están en este prototipo.
 
 ## Identidad visual y accesibilidad
 
@@ -83,6 +83,8 @@ web/
       seguridad.py        IP del cliente, límite por minuto, orígenes permitidos (CORS)
       validacion.py       campos permitidos de una consulta
       almacenamiento.py   dónde se guardan las consultas
+      perimetro.py        ¿el punto está en un sector urbano? (misma regla que la web)
+      direcciones.py      búsqueda por dirección con Nominatim: normalización, turno de 1/s, caché, perímetro
       manejador.py        rutas HTTP
       servidor.py         arma el servidor;  __main__.py  arranque
     etl/                  descargar_datos, construir_datos, cargar_hurtos, xlsb, comun
@@ -105,7 +107,7 @@ npm test                                                        # frontend: ries
 python -m unittest discover -s pruebas/backend -p "prueba_*.py" # backend: API y scripts de datos
 ```
 
-Para revisar el despliegue en Render (API, web, CORS, IP detrás del proxy y límite por minuto): `python pruebas/despliegue/verificar_despliegue.py --limite`.
+Para revisar el despliegue en Render (API, web, CORS, IP detrás del proxy, base de datos y límite por minuto): `python pruebas/despliegue/verificar_despliegue.py --limite`. Para probar la búsqueda con direcciones reales: `python pruebas/despliegue/probar_direcciones.py`.
 
 Las pruebas de datos usan una ciudad ficticia (`pruebas/backend/datos_de_prueba.py`), no datos reales.
 
