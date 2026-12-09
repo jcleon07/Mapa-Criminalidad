@@ -89,10 +89,13 @@ web/
       servidor.py         arma el servidor;  __main__.py  arranque
     etl/                  descargar_datos, construir_datos, cargar_hurtos, xlsb, comun
     sql/esquema.sql       tabla consulta en Supabase: restricciones y seguridad por filas
+    sql/medicion.sql      RNF_01 con el uso real (percentil 95 de tiempo_calculo_ms)
   datos/                  uso interno del ETL: equivalencias.csv (se edita a mano), reporte_carga.json, crudos/
   pruebas/
     frontend/             *.test.js (Node)
     backend/              prueba_*.py (unittest) y la ciudad ficticia de las pruebas de datos
+    carga/                banco de rutas, carga de la API y tiempos en Render
+    despliegue/           verificación del despliegue y prueba de direcciones reales
   docs/                   ACCESIBILIDAD.md, API.md, REGISTRO_CAMBIOS_TEMA_D.md
 ```
 
@@ -108,6 +111,8 @@ python -m unittest discover -s pruebas/backend -p "prueba_*.py" # backend: API y
 ```
 
 Para revisar el despliegue en Render (API, web, CORS, IP detrás del proxy, base de datos y límite por minuto): `python pruebas/despliegue/verificar_despliegue.py --limite`. Para probar la búsqueda con direcciones reales: `python pruebas/despliegue/probar_direcciones.py`.
+
+Medición de tiempos (fase 4): `node pruebas/carga/banco_rutas.mjs` (cálculo de rutas, RNF_01), `python pruebas/carga/carga_servidor.py` (20 usuarios contra la API en local) y `python pruebas/carga/latencia_render.py` (arranque en frío, API y descarga en Render). Los resultados quedan en `docs/evidencias/`; `backend/sql/medicion.sql` calcula RNF_01 con el uso real.
 
 Las pruebas de datos usan una ciudad ficticia (`pruebas/backend/datos_de_prueba.py`), no datos reales.
 

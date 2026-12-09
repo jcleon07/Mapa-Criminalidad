@@ -10,6 +10,14 @@ from .perimetro import PerimetroPerezoso
 from .seguridad import Limitador
 
 
+class ServidorHTTP(ThreadingHTTPServer):
+    """Un hilo por solicitud. La cola de conexiones pendientes por defecto es de solo 5: con 20 usuarios
+    llegando a la vez se llenaba y el sistema operativo rechazaba conexiones, que el cliente reintentaba
+    1 o 3 s después (picos de ~3 s en la prueba de carga del 2026-12-09). Se sube a 128."""
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def crear_almacen(entorno=None, modo_api=False):
     """Supabase si están SUPABASE_URL y SUPABASE_CLAVE_SECRETA; si no, el archivo local."""
     supabase = leer_supabase(entorno)
@@ -39,4 +47,4 @@ def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=Non
         "almacen": almacen or crear_almacen(modo_api=ajustes["modo_api"]),
         "buscador": buscador or crear_buscador(),
     })
-    return ThreadingHTTPServer(("0.0.0.0" if publico else "127.0.0.1", puerto), clase)
+    return ServidorHTTP(("0.0.0.0" if publico else "127.0.0.1", puerto), clase)

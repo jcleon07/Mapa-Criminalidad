@@ -89,3 +89,22 @@ Pruebas nuevas en `prueba_direcciones.py` con los casos reales anteriores (23 en
 - Tiempo por búsqueda con la API despierta: 0,3 a 0,7 s.
 
 Criterios de HU_05: nomenclatura de Bogotá (8 de 12 placas encontradas; las demás no existen en OpenStreetMap), resultados solo dentro del perímetro urbano, varias opciones cuando las hay y mensaje claro cuando no se encuentra.
+
+## Fase 4 — Pruebas de carga y medición de tiempos (2026-12-09)
+
+Decisión del responsable: no se hace la prueba simultánea con el equipo.
+
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `pruebas/carga/banco_rutas.mjs` | Banco de RNF_01 en Node con el mismo código del navegador (`dominio/`) y la red real: 100 pares origen–destino al azar por tramo (0,5–2, 2–5, 5–10 y 10–20 km), semilla fija, puntos dentro del perímetro; reproduce `calcular()` de `consulta.js` (corredor, grafo, ajuste, ruta corta y alternativa, reintento). Mide en frío (interpretando las celdas) y en tibio, y guarda las celdas de cada viaje. | Las rutas se calculan en el navegador: lo que hay que medir es el cálculo en un equipo y, aparte, la descarga. |
+| `pruebas/carga/carga_servidor.py` | 20 usuarios simultáneos sin pausa durante 60 s contra el mismo código de la API en otro proceso (límite por IP subido, consultas en archivo temporal, Nominatim falso). | Capacidad de nuestro código. Desde un solo equipo no se pueden simular 20 usuarios contra Render sin chocar con el límite de 60/min (RNF_02); una prueba de carga contra Nominatim está prohibida por su política. |
+| `backend/api/servidor.py` | Nuevo `ServidorHTTP`: cola de conexiones pendientes de 128 (antes la de Python, 5). | **Hallazgo de la prueba de carga:** con la cola de 5 hubo 1 error y picos de ~3,3 s (conexiones rechazadas que el cliente reintenta 1 o 3 s después). Con 128: 0 errores y peor caso de 135 ms, con la misma capacidad (~660 solicitudes/s). La mediana sube de 8 a 29 ms porque ahora las conexiones esperan en la cola en vez de quedar fuera de la medición. |
+| `pruebas/carga/latencia_render.py` | Contra Render: arranque en frío, 50 solicitudes en ~1 min desde 5 usuarios (dentro del límite), descarga del arranque y de las celdas de un viaje real del p95 de cada tramo (6 en paralelo, comprimido, 3 repeticiones), 20 descargas simultáneas del arranque y RNF_01 de punta a punta (descarga + cálculo) con estimación a 5, 10 y 20 Mbps. | Tiempos reales con la red, Supabase y la CPU del plan gratuito. Probado aquí contra servidores locales; lo ejecuta el responsable (el entorno asistido no llega a onrender.com). |
+| `backend/sql/medicion.sql` | Percentil 95 de `tiempo_calculo_ms` en Supabase (total, por distancia y por resultado), sin las filas de prueba. | `tiempo_calculo_ms` lo mide el navegador e incluye la descarga de celdas: es RNF_01 de punta a punta en dispositivos reales. |
+| `README.md` | Scripts y archivos nuevos. | Documentación. |
+
+Resultados locales (equipo: Intel Core i7-5500U de 2015, 2 núcleos, Node 22):
+- Banco de rutas, 400 viajes por toda la ciudad (`docs/evidencias/banco_rutas_2026-12-09_0835.json`): cálculo en frío p50 57 ms, **p95 302 ms**, máximo 404 ms; **100 % en 5 s o menos**; ningún viaje sin camino. Por tramo (p95 en frío): 27 ms (0,5–2 km), 60 ms (2–5), 167 ms (5–10) y 335 ms (10–20 km).
+- Peso de las celdas que descarga un viaje (p95, sin comprimir): 0,66 MB (0,5–2 km), 1,9 MB (2–5), 4,7 MB (5–10) y 9,1 MB (10–20 km); comprimidas pesan cerca del 45 %. **La descarga, no el cálculo, es lo que puede superar 5 s en viajes largos con conexiones lentas**; se mide en Render.
+- Carga de la API (`docs/evidencias/carga_local_*.md`): ver la fila del hallazgo de la cola.
+- 56 pruebas del backend y 29 del frontend pasan.
