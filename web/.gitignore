@@ -1,6 +1,0 @@
-# Datos crudos descargados (se regeneran con scripts/descargar_datos.py)
-datos/crudos/
-# Registro anónimo de consultas del servidor local
-registros/
-__pycache__/
-*.pyc
