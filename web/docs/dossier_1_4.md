@@ -62,20 +62,20 @@ Rutas de la API (contrato completo en web/docs/API.md):
 
 ## 1.4.4 Búsqueda por dirección (HU_05)
 
-La dirección viaja en el cuerpo de la solicitud, nunca en la URL. Se normaliza a la nomenclatura de Bogotá y se busca en Nominatim dentro de la ciudad; la API descarta lo que queda fuera del perímetro urbano y, si el texto trae placa, lo que no tiene esa placa en la misma vía. Para cumplir la política de Nominatim: una solicitud por segundo para toda la aplicación, caché de 15 minutos en memoria, aplicación identificada, atribución a OpenStreetMap y sin autocompletar.
+La dirección viaja en el cuerpo de la solicitud, nunca en la URL. Se normaliza a la nomenclatura de Bogotá y se busca en Nominatim dentro de la ciudad; la API descarta lo que queda fuera del perímetro urbano y, si el texto trae placa, lo que no tiene esa placa en la misma vía. En la web, la búsqueda está en «Tu trayecto a pie»: se busca al pulsar «Buscar» o Enter, con varias opciones se muestra una lista para elegir, y al elegir se fija el origen o el destino como si se hubiera tocado el mapa. Si no hay resultados o el servicio falla, la web invita a marcar el punto en el mapa; «Acerca de los datos» explica que el texto se envía a Nominatim y no se guarda. Para cumplir la política de Nominatim: una solicitud por segundo para toda la aplicación, caché de 15 minutos en memoria, aplicación identificada, atribución a OpenStreetMap y sin autocompletar.
 
 ## 1.4.5 Pruebas y resultados
 
 | Prueba | Resultado |
 |---|---|
-| Automáticas | 72 del backend y 37 del frontend; todas pasan |
-| Carga de la base | Todas las tablas del mapa cargadas en PostgreSQL; la base devuelve exactamente lo mismo que los archivos (215 de 215 celdas) |
-| Despliegue en Render | 15 de 15 revisiones (CORS, IP real, límite exacto en la solicitud 61, web sin código del backend); la web registra en Supabase |
+| Automáticas | 72 del backend y 42 del frontend; todas pasan |
+| Carga de la base | 550 000 filas cargadas en Supabase en 119 s; sectores, hurtos, índice y las celdas revisadas salen de la base idénticos a los archivos |
+| Despliegue en Render | 18 de 18 revisiones (CORS, web sin código del backend, consultas guardadas, datos del mapa desde Supabase); límite exacto en la solicitud 61 |
 | 16 direcciones reales | 9 correctas, 7 sin resultado con mensaje claro, 0 incorrectas; de 0,3 a 0,7 s por búsqueda |
 | Carga local, 20 usuarios | 0 errores en ~40 000 solicitudes y peor caso de 135 ms, tras ampliar la cola de conexiones de 5 a 128 |
-| Producción | Arranque en frío de 17,5 s (la web no lo espera); registro de una consulta con mediana de ~0,4 s |
+| Producción | Arranque en frío de 17,5 s (la web no lo espera); registro de una consulta con mediana de 0,3 s y p95 de 0,5 s |
 
-**RNF_01 (rutas en 5 s o menos en el 95 % de los casos).** El cálculo en el navegador tiene un p95 de 0,3 s en 400 viajes y el 100 % queda por debajo de 5 s. El tiempo total lo domina la descarga de la red: con una conexión de ~4 Mbps se cumple en viajes de hasta 10 km; entre 10 y 20 km cumple el 56 % de los viajes a ~4 Mbps y el 95 % a ~5,6 Mbps. Aún no hay datos de uso real; web/backend/sql/medicion.sql los calculará cuando existan, separados por origen de los datos. Evidencias en web/docs/evidencias/.
+**RNF_01 (rutas en 5 s o menos en el 95 % de los casos).** El cálculo en el navegador tiene un p95 de 0,3 s en 400 viajes y el 100 % queda por debajo de 5 s. Medido en producción con una conexión de ~14 Mbps (viaje p95 de cada tramo, peor de tres intentos), leer la red desde la base da 0,7 s de punta a punta en 0,5–2 km, 1,1 s en 2–5 km, 2,2 s en 5–10 km y 3,9 s en 10–20 km; con los archivos estáticos, el tramo más largo da 3,5 s. Con conexiones más lentas, ese tramo necesita unos 6 Mbps para cumplir. Aún no hay datos de uso real; web/backend/sql/medicion.sql los calculará cuando existan, separados por origen de los datos. Evidencias en web/docs/evidencias/.
 
 ## 1.4.6 Limitaciones
 

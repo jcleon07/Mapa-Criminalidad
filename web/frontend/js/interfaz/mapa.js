@@ -256,6 +256,12 @@ export class Mapa {
     return { lat: centro.lat, lon: centro.lng };
   }
 
+  /** Lleva el mapa a un punto si no está a la vista (por ejemplo, el resultado de una búsqueda). */
+  irA(lat, lon) {
+    if (this.mapa.getBounds().pad(-0.15).contains([lat, lon])) return;
+    this.mapa.setView([lat, lon], Math.max(this.mapa.getZoom(), 15));
+  }
+
   redimensionar() {
     this.mapa.invalidateSize();
   }

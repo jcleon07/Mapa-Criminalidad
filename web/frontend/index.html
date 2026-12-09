@@ -83,8 +83,8 @@
           <summary>¿Cómo se usa?</summary>
           <div class="como-cuerpo">
             <ol>
-              <li>Toca el mapa donde empieza tu trayecto: queda fijado el origen <strong>A</strong>.</li>
-              <li>Toca donde termina: queda fijado el destino <strong>B</strong> y se calculan las rutas.</li>
+              <li>Toca el mapa donde empieza tu trayecto, o escribe su dirección o el nombre del lugar: queda fijado el origen <strong>A</strong>.</li>
+              <li>Haz lo mismo con el final del trayecto: queda fijado el destino <strong>B</strong> y se calculan las rutas.</li>
               <li>Compara la ruta más corta con la de menor exposición al hurto.</li>
               <li>Cambia el periodo o la franja horaria para ver otros datos; las rutas se recalculan solas.</li>
               <li>Para ver el mapa desde otra orientación, gíralo con los botones bajo el zoom, con dos dedos en el celular o con <kbd>Shift</kbd> + rueda del ratón. La brújula lo devuelve al norte.</li>
@@ -125,6 +125,20 @@
               </span>
             </button>
           </div>
+          <form class="busqueda" id="busqueda" role="search" novalidate aria-busy="false">
+            <label class="busqueda-rotulo" for="direccion" id="rotulo-direccion">Buscar el origen por dirección o lugar</label>
+            <div class="busqueda-fila">
+              <input type="search" id="direccion" name="direccion" maxlength="150" autocomplete="off" spellcheck="false"
+                enterkeyhint="search" placeholder="Calle 45 # 13-20 o Plaza de Bolívar" aria-describedby="busqueda-estado">
+              <button type="submit" class="boton-suave" id="buscar">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>
+                Buscar
+              </button>
+            </div>
+            <p class="busqueda-estado" id="busqueda-estado" role="status" hidden></p>
+            <ul class="opciones" id="opciones" aria-label="Opciones encontradas" hidden></ul>
+            <p class="atribucion-busqueda" id="atribucion-busqueda" hidden></p>
+          </form>
           <div class="acciones">
             <button type="button" class="boton-suave boton-principal" id="usar-centro">
               <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>

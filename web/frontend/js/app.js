@@ -10,6 +10,7 @@ import { aplicarPeriodo, borrarPuntos, fijarPunto, invertirPuntos } from './cons
 import { IndiceDeSectores } from './dominio/geo.js';
 import { estado, servicios } from './estado.js';
 import { conectarAcerca, llenarAcerca } from './interfaz/acerca.js';
+import { conectarBusqueda, limpiarBusqueda } from './interfaz/busqueda.js';
 import { conectarTema, seguirModoDeEntrada } from './interfaz/apariencia.js';
 import { $ } from './interfaz/dom.js';
 import { conectarLeyenda } from './interfaz/leyenda.js';
@@ -34,7 +35,11 @@ function conectarEventos() {
   for (const evento of ['focus', 'mouseenter']) centro.addEventListener(evento, () => $('zona-mapa').classList.add('con-mira'));
   for (const evento of ['blur', 'mouseleave']) centro.addEventListener(evento, () => $('zona-mapa').classList.remove('con-mira'));
   $('invertir').addEventListener('click', invertirPuntos);
-  $('borrar').addEventListener('click', borrarPuntos);
+  $('borrar').addEventListener('click', () => {
+    borrarPuntos();
+    limpiarBusqueda();
+  });
+  conectarBusqueda();
   conectarPeriodo(aplicarPeriodo);
   $('ver-calor').addEventListener('change', (evento) => {
     servicios.mapa.mostrarCalor(evento.target.checked);

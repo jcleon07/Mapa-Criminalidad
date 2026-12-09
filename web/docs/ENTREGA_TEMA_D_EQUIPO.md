@@ -9,7 +9,7 @@ Responsable: Juan Camilo López León. Un solo documento con lo que los demás t
 | 3. Servicios externos, límites y precios | Tema F |
 | 4. Cambios por fase y declaración de uso de IA | Tema A |
 
-El tema C (pantalla de búsqueda por dirección) usa el contrato de `POST /api/direcciones` en `API.md`.
+La pantalla de búsqueda por dirección (tema C) ya está en la web y sigue el contrato de `POST /api/direcciones` en `API.md`.
 
 ## 1. Endpoints y tablas (tema B)
 
@@ -85,10 +85,10 @@ Desde `web/`:
 
 ```
 python -m unittest discover -s pruebas/backend -p "prueba_*.py"   # backend: 72 pruebas
-npm test                                                          # frontend: 37 pruebas (Node 21+)
+npm test                                                          # frontend: 42 pruebas (Node 21+)
 ```
 
-Con Node 20 o anterior: `node --test pruebas/frontend/carga.test.js pruebas/frontend/registro.test.js pruebas/frontend/riesgo.test.js pruebas/frontend/rutas.test.js`.
+Con Node 20 o anterior: `node --test pruebas/frontend/carga.test.js pruebas/frontend/direcciones.test.js pruebas/frontend/registro.test.js pruebas/frontend/riesgo.test.js pruebas/frontend/rutas.test.js`.
 
 Prueba del SQL sin Supabase (opcional, Linux o macOS con PostgreSQL instalado): `bash pruebas/sql/preparar_local.sh` crea una base local con una imitación mínima de PostGIS y `RUTA_SEGURA_PG=1` activa la prueba que carga todos los datos y verifica. La prueba real es `python backend/etl/cargar_supabase.py --verificar` contra Supabase.
 
@@ -194,7 +194,7 @@ Debe terminar con todas las revisiones correctas. Para comprobar la seguridad de
 | `/api/salud` dice `"almacen": "archivo"` en Render | Faltan las variables de Supabase o el código nuevo no está en GitHub | Revisar Environment y hacer `git push` antes de verificar |
 | La web publicada no registra consultas (403 en la API) | El origen de la web no está en `ORIGENES_PERMITIDOS` | Agregar la dirección exacta de la web, sin barra final |
 | La primera búsqueda tarda ~20 s | La API estaba dormida | Normal en el plan gratuito |
-| `npm test` no encuentra pruebas | Node anterior a 21 | Usar el comando con los cuatro archivos (sección 2.2) |
+| `npm test` no encuentra pruebas | Node anterior a 21 | Usar el comando con los cinco archivos (sección 2.2) |
 | «Acerca de los datos» dice que se usaron los archivos de respaldo | La API estaba dormida, la base pausada o vacía | Esperar unos segundos y recargar; si sigue, revisar `/api/salud` (`"datos": "supabase"`) y ejecutar `cargar_supabase.py --verificar` |
 | La API responde 503 al guardar consultas después de actualizar | Falta la columna `fuente_datos` en la tabla `consulta` | Volver a ejecutar `backend/sql/esquema.sql` en Supabase (la agrega sin borrar datos) |
 
@@ -298,4 +298,4 @@ El registro detallado (fecha, cambio y motivo de cada modificación) está en `R
 | Para qué se usó | Leer el código y los documentos del proyecto; proponer el plan por fases; escribir el código del servidor, la base de datos, la búsqueda por dirección, las pruebas y los scripts de medición; ejecutar las pruebas en local; revisar la documentación vigente de Render, Supabase y OpenStreetMap; redactar la documentación y los diagramas |
 | Qué hizo el responsable | Aprobó el plan y cada fase antes de seguir; tomó las decisiones (dos servicios en Render, caché solo en memoria, un solo repositorio, rama `main`, reorganización en frontend y backend, no hacer la prueba simultánea con el equipo, llevar las tablas del Hito 2 a la base y que la web las use); creó las cuentas de Render y Supabase; puso las claves en las variables de entorno (nunca se compartieron en el chat); desplegó; hizo todos los commits y push; ejecutó contra producción las verificaciones y mediciones que el asistente no podía hacer (su entorno no se conectaba a Render ni a Nominatim) y revisó sus resultados |
 | Correcciones a la IA | El encabezado `Referrer-Policy` que bloqueó el mapa (detectado por el responsable al probar); el orden de pasos que dejó el push después de la verificación de la fase 2; el criterio de la primera prueba de direcciones, que contaba como correcto cualquier resultado; una medición de arranque en frío no válida, repetida después |
-| Verificación | 72 pruebas del backend y 37 del frontend; carga completa de las tablas del mapa en un PostgreSQL local con verificación (la de Supabase la ejecuta el responsable); prueba en navegador de la web contra esa base; verificación del despliegue; pruebas con direcciones reales y mediciones en producción. Las evidencias están en `evidencias/` |
+| Verificación | 72 pruebas del backend y 42 del frontend; carga completa de las tablas del mapa en un PostgreSQL local con verificación (la de Supabase la ejecuta el responsable); prueba en navegador de la web contra esa base; verificación del despliegue; pruebas con direcciones reales y mediciones en producción. Las evidencias están en `evidencias/` |

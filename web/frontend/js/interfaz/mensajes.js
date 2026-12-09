@@ -11,8 +11,8 @@ export function guia(texto, paso = 0) {
 
 export function actualizarGuia() {
   const { origen, destino } = estado.puntos;
-  if (!origen) guia('Toca el mapa para fijar el origen (A).', 1);
-  else if (!destino) guia('Toca el mapa para fijar el destino (B).', 2);
+  if (!origen) guia('Toca el mapa o busca una dirección para fijar el origen (A).', 1);
+  else if (!destino) guia('Toca el mapa o busca una dirección para fijar el destino (B).', 2);
 }
 
 /** Mensaje de error: qué pasó (titular) y qué hacer (acción). Sin titular, lo oculta. */

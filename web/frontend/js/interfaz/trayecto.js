@@ -9,6 +9,7 @@ export function elegirActivo(tipo) {
   estado.activo = tipo;
   $('elegir-origen').setAttribute('aria-pressed', String(tipo === 'origen'));
   $('elegir-destino').setAttribute('aria-pressed', String(tipo === 'destino'));
+  $('rotulo-direccion').textContent = `Buscar el ${tipo} por dirección o lugar`;
 }
 
 export function mostrarPuntos() {

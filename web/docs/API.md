@@ -129,6 +129,8 @@ lugares conocidos no estaban, pero esos lugares sí se encuentran por su nombre 
 
 ### Reglas para la pantalla (tema C)
 
+Implementadas en `frontend/js/servicios/direcciones.js` (llamada y errores) y `frontend/js/interfaz/busqueda.js` (formulario en «Tu trayecto a pie»); pruebas en `pruebas/frontend/direcciones.test.js`.
+
 1. **Sin autocompletar**: buscar solo cuando la persona confirma (botón «Buscar» o Enter). La política de
    Nominatim prohíbe la búsqueda mientras se escribe.
 2. Mientras busca, desactivar el botón y mostrar «Buscando…». Puede tardar: menos de 1 s normalmente y ~20 s

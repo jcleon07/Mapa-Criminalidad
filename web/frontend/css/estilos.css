@@ -325,6 +325,31 @@ kbd {
 
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
+/* Búsqueda por dirección (HU_05): sin autocompletar, se busca al confirmar. */
+.busqueda { display: grid; gap: 8px; margin-top: 14px; }
+.busqueda-rotulo { font-weight: 600; font-size: .9375rem; }
+.busqueda-fila { display: flex; gap: 8px; }
+.busqueda input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 6px 12px; font-size: 1rem;
+  background: var(--superficie); color: var(--texto);
+  border: 1px solid var(--borde-fuerte); border-radius: var(--r-btn);
+  transition: border-color var(--t);
+}
+.busqueda input:hover { border-color: var(--texto); }
+.busqueda input::placeholder { color: var(--tenue); opacity: 1; }
+.busqueda-estado { font-size: .9375rem; color: var(--tenue); }
+.busqueda-estado.error { color: var(--alerta-texto); }
+.opciones { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.opcion {
+  display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 14px; text-align: left;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md);
+  transition: background-color var(--t), border-color var(--t);
+}
+.opcion:hover { background: var(--hundido); border-color: var(--borde-fuerte); }
+.opcion-nombre { font-weight: 600; }
+.opcion-detalle { font-size: .875rem; color: var(--tenue); }
+.atribucion-busqueda { font-size: .875rem; color: var(--tenue); }
+
 /* Mensajes y avisos (Figma): ícono en círculo de acento suave y texto, sin caja alrededor. */
 .mensaje, .aviso { display: flex; align-items: flex-start; gap: 12px; font-size: .9375rem; color: var(--texto); }
 .mensaje > :last-child, .aviso > :last-child { padding-top: 5px; }
@@ -605,7 +630,7 @@ select:hover { border-color: var(--texto); }
 
 /* Modo de alto contraste de Windows: se conservan bordes, foco, selección y la escala de riesgo. */
 @media (forced-colors: active) {
-  .control-giro button, .punto, .boton-suave, .boton-cabecera, .boton-tema, .cerrar, .desplegar, .plegar, .asa, select, .leyenda, .segmentos, .segmentos label, .interruptor-pista, .tarjeta, .mensaje, .aviso, .limitaciones { border: 1px solid CanvasText; }
+  .control-giro button, .punto, .boton-suave, .boton-cabecera, .boton-tema, .cerrar, .desplegar, .plegar, .asa, select, .leyenda, .segmentos, .segmentos label, .interruptor-pista, .tarjeta, .mensaje, .aviso, .limitaciones, .opcion, .busqueda input { border: 1px solid CanvasText; }
   .segmentos input:checked + label, .punto[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .interruptor-pista::after { background: CanvasText; }
   .escala { forced-color-adjust: none; }

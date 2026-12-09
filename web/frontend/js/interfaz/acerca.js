@@ -71,11 +71,14 @@ export function llenarAcerca() {
       <li>Mapa base y red de calles: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, licencia ODbL${red?.indice.fecha_osm ? ` (datos del ${escapar(red.indice.fecha_osm.slice(0, 10))})` : ''}.</li>
       <li>Sectores catastrales y localidades: Unidad Administrativa Especial de Catastro Distrital (UAECD), Datos Abiertos Bogotá, licencia Creative Commons Atribución 4.0${descarga.descargado ? ` (descargados el ${escapar(descarga.descargado.slice(0, 10))})` : ''}.</li>
       <li>Hurto a personas: DIJIN, Policía Nacional de Colombia. Cifras sujetas a variación.</li>
+      <li>Búsqueda por dirección: <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>, con datos de OpenStreetMap.</li>
     </ul>
     <p>En esta sesión, los datos del mapa y de las calles se cargaron desde <span id="acerca-origen"></span>.</p>
 
     <h3>Privacidad</h3>
     <p>Esta aplicación <strong>no guarda tu origen ni tu destino</strong> y no pide registro. De cada consulta solo queda un registro anónimo
-      con el periodo, la franja, la distancia y el riesgo de las rutas y el tiempo de cálculo, sin coordenadas, direcciones ni dirección IP.</p>`;
+      con el periodo, la franja, la distancia y el riesgo de las rutas y el tiempo de cálculo, sin coordenadas, direcciones ni dirección IP.</p>
+    <p>Si buscas una dirección, el texto se envía a Nominatim (OpenStreetMap) para ubicarlo. Lo envía nuestro servidor, así que Nominatim
+      no recibe tu dirección IP, y la aplicación <strong>no guarda lo que buscas</strong>.</p>`;
   mostrarOrigen();
 }

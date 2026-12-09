@@ -54,7 +54,7 @@ Mientras la red de calles no cubra toda la ciudad, el mapa marca con línea punt
 | RNF_06 | Teclado, contraste y escala distinguible con daltonismo | Ver `docs/ACCESIBILIDAD.md`: WCAG 2.2 AA, foco doble visible, escala de riesgo de luminosidad continua, rutas con trazo distinto |
 | RNF_07 | Valores iguales al cálculo manual; la alternativa nunca con más riesgo | `pruebas/frontend/riesgo.test.js`, `pruebas/frontend/rutas.test.js` |
 
-La búsqueda por dirección (HU_05, SHOULD) tiene servicio en el backend (`POST /api/direcciones`, ver `docs/API.md`); su pantalla es parte de la entrega final. Ubicación actual, niveles de aversión y rutas favoritas no están en este prototipo.
+La búsqueda por dirección (HU_05, SHOULD) está en «Tu trayecto a pie»: la web llama a `POST /api/direcciones` (ver `docs/API.md`) y, si el servidor no responde, invita a marcar el punto en el mapa. Ubicación actual, niveles de aversión y rutas favoritas no están en este prototipo.
 
 ## Identidad visual y accesibilidad
 
