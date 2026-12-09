@@ -77,3 +77,15 @@ Ronda 1 (`docs/evidencias/direcciones_2026-12-09_ronda1.md`, contra Render y Nom
 | El script marcaba «OK» si había resultados, aunque estuvieran en otra localidad. | El criterio era insuficiente. | `probar_direcciones.py` ahora compara la localidad del primer resultado con la esperada y clasifica en correcto / sin resultado con mensaje / INCORRECTO; se agregaron dos búsquedas por nombre (Museo del Oro, C. C. Andino); cada corrida crea su propio archivo de evidencia. |
 
 Pruebas nuevas en `prueba_direcciones.py` con los casos reales anteriores (23 en total). Resultado local: 56 pruebas del backend y 29 del frontend pasan. Falta la ronda 2 contra Nominatim real.
+
+### Fase 3, ronda 2 con direcciones reales (2026-12-09) — fase cerrada
+
+`docs/evidencias/direcciones_2026-12-09_0326.md`, contra Render y Nominatim real, 16 casos: **9 correctos, 7 sin resultado con mensaje claro, 0 incorrectos**.
+
+- Direcciones con placa (12): 8 ubicadas en el lugar y la localidad correctos; 4 (Museo del Oro, Javeriana, Andino, Titán Plaza) sin resultado porque OpenStreetMap no tiene esas placas, con el mensaje que sugiere buscar por nombre o marcar en el mapa. Ninguna lleva a un punto equivocado.
+- Por nombre: Plaza de Bolívar y Museo del Oro correctos; C. C. Andino no encontrado (mensaje claro).
+- Negativos: «Calle 999 # 999-99» y «Parque Principal de Soacha» sin resultados, con mensaje.
+- La Universidad Nacional aparece con 2 opciones a ~380 m dentro del campus (la misma placa en dos objetos de OpenStreetMap); se dejan ambas para que la persona elija (HU_05: varias opciones si las hay).
+- Tiempo por búsqueda con la API despierta: 0,3 a 0,7 s.
+
+Criterios de HU_05: nomenclatura de Bogotá (8 de 12 placas encontradas; las demás no existen en OpenStreetMap), resultados solo dentro del perímetro urbano, varias opciones cuando las hay y mensaje claro cuando no se encuentra.
