@@ -34,7 +34,8 @@ def pedir(url, metodo="GET", cuerpo=None, encabezados=None):
             texto = respuesta.read().decode("utf-8", errors="replace")
             return respuesta.status, respuesta.headers, json.loads(texto) if texto.startswith("{") else None
     except urllib.error.HTTPError as error:
-        texto = error.read().decode("utf-8", errors="replace")
+        with error:
+            texto = error.read().decode("utf-8", errors="replace")
         return error.code, error.headers, json.loads(texto) if texto.startswith("{") else None
 
 
@@ -57,6 +58,7 @@ class PruebaDelServidor(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.http.shutdown()
+        cls.http.server_close()
 
     def enviar(self, cuerpo, crudo=None):
         return pedir(self.url + "/api/consultas", "POST", crudo if crudo is not None else cuerpo)[0]
@@ -113,6 +115,7 @@ class PruebaDelModoApi(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.http.shutdown()
+        cls.http.server_close()
 
     def test_salud_responde_con_cors_para_la_web(self):
         codigo, encabezados, cuerpo = pedir(self.url + "/api/salud", encabezados={

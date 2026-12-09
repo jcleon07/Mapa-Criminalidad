@@ -24,7 +24,7 @@ Comprueba que el servicio está vivo.
 200  {"ok": true, "servicio": "ruta-segura-api", "almacen": "archivo"}
 ```
 
-`almacen` dice dónde se guardan las consultas (`archivo` en local; `supabase` en Render desde la fase 2).
+`almacen` dice dónde se guardan las consultas: `supabase` cuando están `SUPABASE_URL` y `SUPABASE_CLAVE_SECRETA` (Render), `archivo` si no (modo local, `registros/consultas.jsonl`).
 
 ## `POST /api/consultas`
 
@@ -42,7 +42,9 @@ Cuerpo (máximo 2 KB; solo estos campos, todos opcionales menos `resultado`):
 | `tiempo_calculo_ms` | número ≥ 0 | `85` |
 | `resultado` | texto (40) | `"ok"`, `"sin_alternativa"`, `"alternativa_excede_tope"`, `"error_fuera_del_perimetro"`, `"error_zona_sin_red"`, `"error_sin_calle_cercana"`, `"error_mismo_punto"`, `"error_sin_camino"` |
 
-Los textos solo admiten letras, números, `-` y `_`: no cabe una coordenada ni una dirección.
+Los textos solo admiten letras, números, `-` y `_`: no cabe una coordenada ni una dirección. `periodo_desde` y `periodo_hasta` deben tener la forma `AAAA-MM`; los números decimales se redondean a entero. Son las mismas reglas que las restricciones de la tabla `consulta` (`backend/sql/esquema.sql`).
+
+El servidor agrega `fecha` (UTC, truncada al minuto) e inserta la fila en Supabase con su API REST (`POST /rest/v1/consulta`, clave secreta en el encabezado `apikey`).
 
 | Código | Cuándo |
 |---|---|
@@ -51,7 +53,7 @@ Los textos solo admiten letras, números, `-` y `_`: no cabe una coordenada ni u
 | `403` | origen no permitido |
 | `413` | cuerpo vacío o de más de 2 KB |
 | `429` | más de 60 solicitudes por minuto (con `Retry-After: 60`) |
-| `503` | no se pudo guardar (la base no responde) |
+| `503` | no se pudo guardar: Supabase respondió con error o no respondió en 5 s (en la consola queda solo el motivo, nunca los datos) |
 
 ## `GET /api/diagnostico-ip` (temporal)
 
@@ -71,3 +73,5 @@ Solo existe con `DIAGNOSTICO_IP=1`. Sirve para fijar `POSICION_IP_CLIENTE` en Re
 | `ORIGENES_PERMITIDOS` | `https://ruta-segura-bogota.onrender.com,http://localhost:8000,http://127.0.0.1:8000` | CORS |
 | `POSICION_IP_CLIENTE` | `3` | IP real del cliente detrás del proxy: 3.ª entrada desde la derecha de `X-Forwarded-For` (cliente, Cloudflare, proxy interno de Render), comprobado con el diagnóstico el 2026-12-09 |
 | `DIAGNOSTICO_IP` | no definida (solo `1` mientras se comprueba) | activa `/api/diagnostico-ip` |
+| `SUPABASE_URL` | `https://<proyecto>.supabase.co` | proyecto de Supabase (debe ser https) |
+| `SUPABASE_CLAVE_SECRETA` | `sb_secret_...` (solo en Render) | clave secreta para insertar; nunca en el repositorio ni en el chat |

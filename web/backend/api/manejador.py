@@ -13,6 +13,7 @@ import sys
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler
 
+from .almacenamiento import ErrorDeAlmacen
 from .configuracion import FRONTEND, leer_ajustes
 from .seguridad import ip_del_cliente, ip_valida, origen_permitido
 from .validacion import validar
@@ -161,8 +162,10 @@ class Manejador(SimpleHTTPRequestHandler):
         entrada = {"fecha": datetime.now(timezone.utc).isoformat(timespec="minutes"), **entrada}
         try:
             self.almacen.guardar(entrada)
-        except Exception:      # noqa: BLE001 - sin detalles: el error podría incluir datos
-            sys.stderr.write("No se pudo guardar una consulta.\n")
+        except Exception as error:      # noqa: BLE001
+            # Solo el motivo (código o tipo de error): nunca los datos de la consulta ni la clave.
+            motivo = str(error) if isinstance(error, ErrorDeAlmacen) else type(error).__name__
+            sys.stderr.write(f"No se pudo guardar una consulta: {motivo}\n")
             self.responder(503, {"error": "No se pudo guardar la consulta. Intente más tarde."})
             return
         self.responder(201, {"ok": True})

@@ -2,7 +2,12 @@
 
 Solo pasan los campos previstos y con el tipo esperado: nunca coordenadas, direcciones ni IP.
 Los textos solo admiten letras, números, guion y guion bajo, así que no cabe una coordenada.
+Las reglas coinciden con las restricciones (CHECK) de la tabla consulta en backend/sql/esquema.sql:
+si el servidor aceptara algo que la base rechaza, la persona vería un 503 sin motivo claro.
 """
+import re
+
+MES = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
 
 TEXTO = lambda maximo: {"tipo": str, "maximo": maximo}
 ENTERO = {"tipo": (int, float), "minimo": 0, "maximo": 10_000_000}
@@ -34,7 +39,9 @@ def validar(datos):
                 return None, f"El campo {campo} no es válido."
         elif not regla["minimo"] <= valor <= regla["maximo"]:
             return None, f"El campo {campo} está fuera de rango."
-        entrada[campo] = valor
+        if campo.startswith("periodo_") and not MES.match(valor):
+            return None, f"El campo {campo} debe tener la forma AAAA-MM."
+        entrada[campo] = round(valor) if isinstance(valor, float) else valor   # la tabla usa enteros
     if not entrada["resultado"]:
         return None, "Falta el campo resultado."
     return entrada, None

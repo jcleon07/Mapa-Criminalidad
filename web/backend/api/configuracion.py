@@ -7,10 +7,14 @@ Variables de entorno (todas opcionales; en Render se ponen en Environment):
   POSICION_IP_CLIENTE   posición, contada desde la derecha, de la IP del cliente en X-Forwarded-For.
                         0 (por defecto) = usar la IP de la conexión. Ver seguridad.ip_del_cliente().
   DIAGNOSTICO_IP        "1" activa GET /api/diagnostico-ip para comprobar POSICION_IP_CLIENTE.
+  SUPABASE_URL          dirección del proyecto de Supabase (https://<proyecto>.supabase.co).
+  SUPABASE_CLAVE_SECRETA  clave secreta (sb_secret_...). Solo en Render, nunca en el repositorio.
+                        Sin estas dos variables, las consultas se guardan en registros/consultas.jsonl.
 """
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 RAIZ = Path(__file__).resolve().parents[2]          # carpeta web/
 FRONTEND = RAIZ / "frontend"                        # lo que se publica como sitio estático
@@ -42,3 +46,19 @@ def leer_ajustes(entorno=None):
         "posicion_ip": posicion,
         "diagnostico_ip": entorno.get("DIAGNOSTICO_IP") == "1",
     }
+
+
+def leer_supabase(entorno=None):
+    """(url, clave) de Supabase, o None si no están las dos variables.
+
+    La URL debe ser https (salvo localhost, para las pruebas): la clave no puede viajar sin cifrar.
+    """
+    entorno = os.environ if entorno is None else entorno
+    url = (entorno.get("SUPABASE_URL") or "").strip().rstrip("/")
+    clave = (entorno.get("SUPABASE_CLAVE_SECRETA") or "").strip()
+    if not url or not clave:
+        return None
+    partes = urlparse(url)
+    if partes.scheme != "https" and partes.hostname not in ("localhost", "127.0.0.1"):
+        raise ValueError("SUPABASE_URL debe empezar por https://")
+    return url, clave

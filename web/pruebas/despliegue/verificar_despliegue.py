@@ -6,10 +6,15 @@ Se ejecuta desde tu computador (solo biblioteca estándar), desde la carpeta web
     python pruebas/despliegue/verificar_despliegue.py --limite   # además prueba el límite de 60/min
                                                                  # (deja tu IP bloqueada 1 minuto)
 
-Las revisiones de IP necesitan DIAGNOSTICO_IP=1 en la API. No muestra ninguna IP.
+Las revisiones de IP necesitan DIAGNOSTICO_IP=1 en la API; sin él se omiten. No muestra ninguna IP.
+La revisión de la base guarda una consulta de prueba con resultado "prueba_despliegue".
+Para comprobar la seguridad por filas desde afuera, define antes en la terminal (PowerShell):
+    $env:SUPABASE_URL="https://<proyecto>.supabase.co"
+    $env:SUPABASE_CLAVE_PUBLICABLE="sb_publishable_..."      (la clave publicable, nunca la secreta)
 """
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -68,7 +73,9 @@ def main():
     print("\n2. IP del cliente detrás del proxy de Render")
     codigo, _, cuerpo, _ = pedir(f"{API}/api/diagnostico-ip")
     contadas += 1
-    if codigo != 200:
+    if codigo == 404:
+        print("     (omitido: DIAGNOSTICO_IP no está activo en la API)")
+    elif codigo != 200:
         revisar("diagnóstico disponible (DIAGNOSTICO_IP=1)", False, f"respondió {codigo}")
     else:
         normal = json.loads(cuerpo)
@@ -93,8 +100,39 @@ def main():
         codigo, _, cuerpo, _ = pedir(f"{web}{ruta}")
         revisar(f"no se publica {ruta}", codigo == 404 or "def " not in cuerpo, str(codigo))
 
+    print("\n4. Base de datos (Supabase)")
+    codigo, _, cuerpo, _ = pedir(f"{API}/api/salud")
+    contadas += 1
+    almacen = json.loads(cuerpo).get("almacen") if codigo == 200 else None
+    revisar("la API guarda en Supabase", almacen == "supabase", f"almacen = {almacen}")
+    datos = json.dumps({"resultado": "prueba_despliegue"}).encode("utf-8")
+    peticion = urllib.request.Request(f"{API}/api/consultas", data=datos, method="POST",
+                                      headers={"Content-Type": "application/json", "Origin": web, "User-Agent": "verificar-despliegue"})
+    try:
+        with urllib.request.urlopen(peticion, timeout=30) as r:
+            codigo = r.status
+    except urllib.error.HTTPError as e:
+        codigo = e.code
+    contadas += 1
+    revisar("una consulta de prueba se guarda (201)", codigo == 201, str(codigo))
+    url_base, publicable = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_CLAVE_PUBLICABLE", "")
+    if url_base and publicable:
+        clave = {"apikey": publicable}
+        codigo, _, cuerpo, _ = pedir(f"{url_base}/rest/v1/consulta?select=id&limit=1", encabezados=clave)
+        revisar("la clave publicable no puede leer la tabla", codigo in (401, 403) or cuerpo.strip() == "[]", f"{codigo} {cuerpo[:60]}")
+        peticion = urllib.request.Request(f"{url_base}/rest/v1/consulta", data=datos, method="POST",
+                                          headers={**clave, "Content-Type": "application/json", "User-Agent": "verificar-despliegue"})
+        try:
+            with urllib.request.urlopen(peticion, timeout=30) as r:
+                codigo = r.status
+        except urllib.error.HTTPError as e:
+            codigo = e.code
+        revisar("la clave publicable no puede escribir en la tabla", codigo in (401, 403), str(codigo))
+    else:
+        print("     (seguridad por filas no revisada: faltan SUPABASE_URL y SUPABASE_CLAVE_PUBLICABLE)")
+
     if args.limite:
-        print("\n4. Límite de 60 solicitudes por minuto, cambiando el encabezado falso en cada una")
+        print("\n5. Límite de 60 solicitudes por minuto, cambiando el encabezado falso en cada una")
         primera_429 = None
         for i in range(70):
             codigo, enc, _, _ = pedir(f"{API}/api/salud", encabezados={"X-Forwarded-For": f"198.51.100.{i}"})

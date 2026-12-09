@@ -86,7 +86,7 @@ web/
       manejador.py        rutas HTTP
       servidor.py         arma el servidor;  __main__.py  arranque
     etl/                  descargar_datos, construir_datos, cargar_hurtos, xlsb, comun
-    sql/                  esquema de la base de datos
+    sql/esquema.sql       tabla consulta en Supabase: restricciones y seguridad por filas
   datos/                  uso interno del ETL: equivalencias.csv (se edita a mano), reporte_carga.json, crudos/
   pruebas/
     frontend/             *.test.js (Node)

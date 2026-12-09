@@ -1,13 +1,21 @@
 """Arma el servidor HTTP con su configuración, su límite y su almacén."""
+import sys
 from http.server import ThreadingHTTPServer
 
-from .almacenamiento import AlmacenArchivo
-from .configuracion import REGISTRO_LOCAL, leer_ajustes, leer_limite
+from .almacenamiento import AlmacenArchivo, AlmacenSupabase
+from .configuracion import REGISTRO_LOCAL, leer_ajustes, leer_limite, leer_supabase
 from .manejador import Manejador
 from .seguridad import Limitador
 
 
-def crear_almacen():
+def crear_almacen(entorno=None, modo_api=False):
+    """Supabase si están SUPABASE_URL y SUPABASE_CLAVE_SECRETA; si no, el archivo local."""
+    supabase = leer_supabase(entorno)
+    if supabase:
+        return AlmacenSupabase(*supabase)
+    if modo_api:
+        sys.stderr.write("AVISO: sin SUPABASE_URL ni SUPABASE_CLAVE_SECRETA; las consultas se guardan en un "
+                         "archivo que Render borra al reiniciar.\n")
     return AlmacenArchivo(REGISTRO_LOCAL)
 
 
@@ -16,9 +24,10 @@ def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=Non
 
     publico=False escucha solo en 127.0.0.1 (este computador); True en 0.0.0.0 (la red o Render).
     """
+    ajustes = leer_ajustes() if ajustes is None else ajustes
     clase = type("ManejadorActivo", (Manejador,), {
-        "ajustes": leer_ajustes() if ajustes is None else ajustes,
+        "ajustes": ajustes,
         "limitador": Limitador(limite or leer_limite()),
-        "almacen": almacen or crear_almacen(),
+        "almacen": almacen or crear_almacen(modo_api=ajustes["modo_api"]),
     })
     return ThreadingHTTPServer(("0.0.0.0" if publico else "127.0.0.1", puerto), clase)
