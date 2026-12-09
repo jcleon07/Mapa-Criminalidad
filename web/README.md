@@ -105,6 +105,8 @@ npm test                                                        # frontend: ries
 python -m unittest discover -s pruebas/backend -p "prueba_*.py" # backend: API y scripts de datos
 ```
 
+Para revisar el despliegue en Render (API, web, CORS, IP detrás del proxy y límite por minuto): `python pruebas/despliegue/verificar_despliegue.py --limite`.
+
 Las pruebas de datos usan una ciudad ficticia (`pruebas/backend/datos_de_prueba.py`), no datos reales.
 
 ## Fuentes de datos

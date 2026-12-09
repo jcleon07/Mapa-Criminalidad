@@ -69,5 +69,5 @@ Solo existe con `DIAGNOSTICO_IP=1`. Sirve para fijar `POSICION_IP_CLIENTE` en Re
 | `PORT` | la pone Render | puerto en que escucha |
 | `MODO` | `api` | no servir archivos estáticos |
 | `ORIGENES_PERMITIDOS` | `https://ruta-segura-bogota.onrender.com,http://localhost:8000,http://127.0.0.1:8000` | CORS |
-| `POSICION_IP_CLIENTE` | se fija con el diagnóstico | IP real del cliente detrás del proxy |
-| `DIAGNOSTICO_IP` | `1` solo mientras se comprueba | activa `/api/diagnostico-ip` |
+| `POSICION_IP_CLIENTE` | `3` | IP real del cliente detrás del proxy: 3.ª entrada desde la derecha de `X-Forwarded-For` (cliente, Cloudflare, proxy interno de Render), comprobado con el diagnóstico el 2026-12-09 |
+| `DIAGNOSTICO_IP` | no definida (solo `1` mientras se comprueba) | activa `/api/diagnostico-ip` |

@@ -19,3 +19,11 @@
 | Decisión | Motivo |
 |---|---|
 | Se trabaja y se despliega desde la rama `main`, que ya contiene todo lo de `prototype`. Render usa `main` en los dos servicios. `CLAUDE.md` actualizado. | Decisión del responsable para la entrega final. |
+
+## IP del cliente en Render y script de verificación del despliegue (2026-12-09)
+
+| Cambio | Motivo |
+|---|---|
+| Diagnóstico en Render (`/api/diagnostico-ip`): `X-Forwarded-For` llega con 3 entradas y la que coincide con `CF-Connecting-IP` (la IP que ve Cloudflare) es la 3.ª desde la derecha. Se fija `POSICION_IP_CLIENTE=3` y luego se quita `DIAGNOSTICO_IP`. | Con un encabezado falsificado por el cliente la lista crece por la izquierda, así que contar desde la derecha sigue dando la IP real. |
+| Nuevo `pruebas/despliegue/verificar_despliegue.py`: revisa la API (salud, CORS, verificación previa, otro origen, que no sirva archivos), la IP con y sin encabezado falsificado, la web (página, Referer, que no publique código del backend) y, con `--limite`, que el 429 aparezca en la solicitud 61 aunque se cambie el encabezado. | Evidencia repetible del despliegue para la sección de pruebas. El entorno de desarrollo asistido no puede conectarse a onrender.com, así que lo ejecuta el responsable. |
+| El script se probó antes contra un proxy local que imita a Cloudflare y Render (agrega cliente, IP de Cloudflare e IP interna): 14 de 15 revisiones correctas; la que falla es la de `config.json`, esperada porque en local la API tiene otra dirección. | Verificar la lógica antes de usarla en producción. |
