@@ -108,3 +108,48 @@ Resultados locales (equipo: Intel Core i7-5500U de 2015, 2 núcleos, Node 22):
 - Peso de las celdas que descarga un viaje (p95, sin comprimir): 0,66 MB (0,5–2 km), 1,9 MB (2–5), 4,7 MB (5–10) y 9,1 MB (10–20 km); comprimidas pesan cerca del 45 %. **La descarga, no el cálculo, es lo que puede superar 5 s en viajes largos con conexiones lentas**; se mide en Render.
 - Carga de la API (`docs/evidencias/carga_local_*.md`): ver la fila del hallazgo de la cola.
 - 56 pruebas del backend y 29 del frontend pasan.
+
+### Fase 4, resultados en Render (2026-12-09)
+
+Evidencias: `docs/evidencias/latencia_render_2026-12-09_0345.md` y `..._0348.md` (conexión del responsable: ~4–6 Mbps).
+
+- **API en producción** (5 usuarios, 50 solicitudes en ~1 min, 0 errores en las dos corridas): `GET /api/salud` mediana ~270 ms; `POST /api/consultas` mediana ~390 ms, p95 0,9–1,0 s (incluye la inserción en Supabase); `POST /api/direcciones` con la dirección en caché mediana ~275 ms. El registro de consultas no hace esperar a la persona (se envía sin esperar respuesta).
+- **Sitio estático**: Render entrega los archivos comprimidos (las celdas pesan ~36 % de su tamaño). El arranque de la aplicación transfiere 278 KB (0,5–1,0 s). 20 descargas simultáneas del arranque: 0 errores.
+- **Arranque en frío**: la medición con `--frio` no es válida (se hizo 3 minutos después de otra corrida, con la API despierta). Pendiente.
+- **Arranque en frío (válido)**: `docs/evidencias/latencia_render_2026-12-09_0912.md`, tras unas 5 horas sin uso: **primera respuesta en 17,5 s** (código 200). El resto de esa corrida repite los valores anteriores (0 errores; API mediana 289–453 ms; misma descarga), lo que muestra que las mediciones son estables. Consecuencia: la web abre y calcula rutas igual (no espera a la API); la primera búsqueda por dirección tras un periodo sin uso puede tardar ~20 s, dentro de la espera máxima de 90 s del cliente.
+- **Supabase (`medicion.sql`)**: 0 consultas reales. Se comprobó en el navegador integrado con la web publicada que la cadena funciona (al calcular una ruta, la aplicación envió `POST /api/consultas` y recibió 201, con `tiempo_calculo_ms` = 294): el 0 se debe a que nadie había usado la web publicada desde la fase 2. Las 1–2 filas que dejó esa verificación son del asistente, no de usuarios. **No hay datos de uso real para RNF_01.**
+
+**Conclusión de RNF_01 (≤ 5 s en el 95 % de los casos)**, de punta a punta (descarga de celdas + cálculo):
+
+| Tramo (línea recta) | Total medido en Render, viaje del p95 | Estimado sobre los 400 viajes del banco, a ~4 Mbps / ~5,6 Mbps: % en 5 s o menos |
+|---|---|---|
+| 0,5–2 km | 0,4–0,8 s | 100 % / 100 % |
+| 2–5 km | 1,2–1,9 s | 100 % / 100 % |
+| 5–10 km | 2,3–3,3 s | 100 % / 100 % |
+| 10–20 km | 5,7–6,6 s | 56 % / 95 % |
+| Todos (100 por tramo) | — | 89 % / 98,8 % |
+
+La estimación por viaje usa el peso de sus celdas, la compresión medida en Render (0,36) y la velocidad medida en la conexión del responsable (peor y mejor de las repeticiones del viaje de 10–20 km); el cálculo es el p95 en frío del banco en un i7-5500U de 2015. Lectura: **se cumple para viajes de hasta 10 km incluso con una conexión de ~4 Mbps**; en viajes de 10–20 km (2 a 4 horas a pie) depende de la conexión: con ~5,6 Mbps llega al límite (95 %) y con ~4 Mbps no (56 %). El cálculo nunca es el cuello de botella (p95 0,3 s); lo es la descarga de las celdas la primera vez que se consulta una zona. Los 20 usuarios simultáneos no compiten por el cálculo (cada uno usa su dispositivo) y el sitio estático los atendió sin errores.
+
+
+Fase 4 cerrada (2026-12-09).
+
+## Fase 5 — Documentación (2026-12-09)
+
+| Archivo | Contenido | Motivo |
+|---|---|---|
+| `docs/dossier_1_4.md` y Google Doc «Ruta Segura Bogotá · 1.4 Servidor y base de datos» | Sección 1.4 del dossier: arquitectura (componentes, decisiones y alternativas), despliegue, mapa de API con seguridad y privacidad, modelo entidad-relación, búsqueda por dirección, pruebas y resultados (incluida la conclusión de RNF_01), limitaciones y fuentes. | Entregable del tema D. El dossier del equipo está en Google Docs (decisión del responsable); el Markdown queda como fuente versionada. |
+| `docs/diagramas/` | Arquitectura, despliegue, secuencia de registro de una consulta, secuencia de búsqueda por dirección y modelo entidad-relación (la tabla `consulta` real y las seis entidades del Hito 2 como arquitectura objetivo), en Mermaid editable, SVG y PNG. | Diagramas para el dossier (decisión: imágenes y fuente editable). |
+| `docs/INSTALACION_Y_DESPLIEGUE.md` | Ejecución local, pruebas, creación del despliegue en Supabase y Render paso a paso, revisión antes de una presentación y problemas conocidos. | Para el tema E. |
+| `docs/SERVICIOS_LIMITES_PRECIOS.md` | Render, Supabase, Nominatim, teselas de OpenStreetMap y GitHub: plan, límites, precios y cómo se cumplen las políticas, con fuentes consultadas el 2026-12-09. | Para el tema F. |
+| `docs/PARA_TEMA_B_ENDPOINTS_Y_TABLAS.md` | Endpoints, tabla `consulta` columna por columna y entidades de la arquitectura objetivo con su equivalente actual. | Para el tema B. |
+| `docs/PARA_TEMA_A_Y_DECLARACION_IA.md` | Resumen por fases y datos para la declaración de uso de IA (herramienta, qué hizo la IA, qué hizo el responsable, correcciones y verificación). | Para el tema A. |
+| `README.md` | Lista de documentos. | Documentación. |
+
+Fase 5 cerrada (2026-12-09).
+
+### Ajuste posterior (2026-12-09)
+
+| Cambio | Motivo |
+|---|---|
+| `INSTALACION_Y_DESPLIEGUE.md`, `SERVICIOS_LIMITES_PRECIOS.md`, `PARA_TEMA_B_ENDPOINTS_Y_TABLAS.md` y `PARA_TEMA_A_Y_DECLARACION_IA.md` se unieron en `docs/ENTREGA_TEMA_D_EQUIPO.md` (una sección por tema), sin cambiar el contenido; referencias actualizadas en `dossier_1_4.md` y `README.md`. | Pedido del responsable: un solo documento para los demás temas. |

@@ -1,0 +1,23 @@
+%% Búsqueda por dirección (HU_05)
+sequenceDiagram
+  autonumber
+  actor P as Peatón
+  participant W as Navegador
+  participant A as API (Render)
+  participant C as Caché en memoria
+  participant N as Nominatim (OpenStreetMap)
+  P->>W: Escribe «Cra 8 #35; 10-65» y pulsa Buscar (sin autocompletar)
+  W->>A: POST /api/direcciones {"direccion": "..."} (la dirección no va en la URL)
+  A->>A: Valida y normaliza → «Carrera 8 10-65, Bogotá»
+  A->>C: ¿Está la búsqueda? (llave = SHA-256 del texto)
+  alt Ya buscada hace menos de 15 min
+    C-->>A: Resultados guardados
+  else No está
+    A->>A: Turno global: 1 solicitud por segundo para toda la app
+    A->>N: GET /search (recuadro de Bogotá, User-Agent con contacto)
+    N-->>A: Candidatos
+    A->>A: Solo placa en la misma vía · dentro del perímetro urbano · sin repetidos
+    A->>C: Guarda la respuesta
+  end
+  A-->>W: 200 {resultados, mensaje, atribucion}
+  W-->>P: Lista de opciones o mensaje claro (ofrece marcar en el mapa)

@@ -96,7 +96,9 @@ web/
     backend/              prueba_*.py (unittest) y la ciudad ficticia de las pruebas de datos
     carga/                banco de rutas, carga de la API y tiempos en Render
     despliegue/           verificación del despliegue y prueba de direcciones reales
-  docs/                   ACCESIBILIDAD.md, API.md, REGISTRO_CAMBIOS_TEMA_D.md
+  docs/                   API.md (contrato), dossier_1_4.md (sección 1.4 del dossier), diagramas/ (Mermaid, SVG y PNG),
+                          ENTREGA_TEMA_D_EQUIPO.md (endpoints y tablas, instalación y despliegue, servicios y precios,
+                          declaración de IA), REGISTRO_CAMBIOS_TEMA_D.md, ACCESIBILIDAD.md, evidencias/
 ```
 
 Reglas de la organización: el frontend nunca importa nada del backend (se comunican solo por HTTP); dentro del frontend, `dominio/` no toca la página, `interfaz/` solo muestra y `consulta.js` decide qué pasa; en el backend, la API y el ETL no dependen uno del otro.

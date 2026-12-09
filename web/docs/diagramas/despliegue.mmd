@@ -1,0 +1,17 @@
+%% Ruta Segura Bogotá: despliegue (un solo repositorio, rama main)
+flowchart LR
+  dev["Equipo<br/>git push origin main"] --> repo["GitHub<br/>jcleon07/Mapa-Criminalidad<br/>rama main"]
+  etl["backend/etl (en un computador)<br/>descarga Catastro y OpenStreetMap,<br/>procesa la base DIJIN"] -- "genera" --> datos["web/frontend/datos<br/>sectores, hurtos, red peatonal"]
+  datos --> repo
+  repo -- "cambios en web/frontend" --> estatico["Render · Static Site<br/>Root Directory: web/frontend<br/>Publish Directory: ."]
+  repo -- "cambios en web/" --> api["Render · Web Service<br/>Root Directory: web<br/>Start: python -m backend.api"]
+  variables["Variables de entorno en Render<br/>MODO · ORIGENES_PERMITIDOS · POSICION_IP_CLIENTE<br/>SUPABASE_URL · SUPABASE_CLAVE_SECRETA<br/>NOMINATIM_CONTACTO"] -.-> api
+  sql["backend/sql/esquema.sql<br/>(SQL Editor de Supabase)"] -.-> supabase[("Supabase<br/>tabla consulta")]
+  api --> supabase
+
+  classDef propio fill:#E6F4EC,stroke:#3FA66F,color:#1F3B2C
+  classDef datosC fill:#E8EEF7,stroke:#4A6FA5,color:#1E2D44
+  classDef nota fill:#FFF8E1,stroke:#C9A227,color:#3D3200
+  class estatico,api propio
+  class supabase,datos datosC
+  class variables,sql nota

@@ -1,0 +1,19 @@
+%% Registro anónimo de una consulta (HU_02e) — la persona nunca espera a la API
+sequenceDiagram
+  autonumber
+  actor P as Peatón
+  participant W as Navegador (web estática)
+  participant A as API (Render)
+  participant S as Supabase
+  P->>W: Abre la página
+  W-)A: GET /api/salud (despierta la API, espera máx. 90 s)
+  Note over W,A: Si la API dormía, despierta en ~17,5 s (medido el 2026-12-09)
+  P->>W: Fija origen y destino en el mapa
+  W->>W: Descarga las celdas de la zona y calcula<br/>la ruta más corta y la de menor exposición
+  W-->>P: Muestra las dos rutas (no espera a la API)
+  W-)A: POST /api/consultas {periodo, franja, distancias, riesgos, tiempo, resultado}
+  A->>A: CORS · límite 60/min por IP · valida campos (sin coordenadas ni IP)
+  A->>S: INSERT en consulta (clave secreta en apikey)
+  S-->>A: 201
+  A--)W: 201 {"ok": true}
+  Note over W,S: Si la API o Supabase fallan, la consulta queda solo en la página y el cálculo no se afecta

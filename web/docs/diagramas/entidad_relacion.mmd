@@ -1,0 +1,71 @@
+%% Modelo entidad-relación: consulta es la única tabla implementada (Supabase).
+%% Las demás son la arquitectura objetivo del Hito 2 (hoy son archivos JSON generados por el ETL).
+erDiagram
+  consulta {
+    bigint id PK "identidad"
+    timestamptz fecha "al minuto, UTC"
+    text periodo_desde "AAAA-MM"
+    text periodo_hasta "AAAA-MM"
+    text franja "dia o noche"
+    text nivel "aversión al riesgo"
+    integer distancia_corta_m "0 a 10 000 000"
+    integer riesgo_corta "R(P)"
+    integer distancia_alternativa_m
+    integer riesgo_alternativa "R(P)"
+    integer tiempo_calculo_ms "RNF_01"
+    text resultado "NOT NULL"
+  }
+  barrio {
+    integer id_barrio PK
+    varchar codigo_barrio UK
+    varchar nombre_barrio
+    geometry geometria_poligono
+    decimal indice_riesgo
+  }
+  nodo_vial {
+    bigint id_nodo PK
+    bigint id_osm_nodo UK
+    geometry geometria_punto
+  }
+  segmento_vial {
+    bigint id_segmento PK
+    bigint id_osm_way UK
+    varchar nombre_calle
+    decimal longitud_metros
+    decimal tiempo_base_segundos
+    geometry geometria_linea
+    integer id_barrio FK
+    bigint id_nodo_origen FK
+    bigint id_nodo_destino FK
+  }
+  fuente_corte {
+    integer id_fuente PK
+    varchar nombre_fuente UK
+    date fecha_corte
+    integer total_registros_cargados
+  }
+  reporte_fuente_barrio {
+    integer id_fuente PK,FK
+    integer id_barrio PK,FK
+    integer registros_procesados
+    decimal tasa_cobertura_barrio
+    timestamp fecha_procesamiento_etl
+  }
+  estadistica_hurto_barrio {
+    integer id_barrio PK,FK
+    varchar franja_horaria PK
+    integer conteo_hechos
+    decimal indice_riesgo
+    date fecha_ultimo_evento
+  }
+  barrio ||--o{ segmento_vial : "contiene"
+  nodo_vial ||--o{ segmento_vial : "origen"
+  nodo_vial ||--o{ segmento_vial : "destino"
+  barrio ||--o{ estadistica_hurto_barrio : "tiene"
+  barrio ||--o{ reporte_fuente_barrio : "cubierto en"
+  fuente_corte ||--o{ reporte_fuente_barrio : "reporta"
+
+  classDef real fill:#E6F4EC,stroke:#3FA66F,stroke-width:3px,color:#1F3B2C
+  classDef objetivo fill:#F3F1EC,stroke:#8C857A,stroke-dasharray:5 4,color:#4A4740
+  class consulta real
+  class barrio,nodo_vial,segmento_vial,fuente_corte,reporte_fuente_barrio,estadistica_hurto_barrio objetivo

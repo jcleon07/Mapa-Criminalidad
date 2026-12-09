@@ -13,8 +13,8 @@ Reglas comunes a todas las rutas `/api`:
 - **CORS**: solo los orígenes de la variable `ORIGENES_PERMITIDOS`. Un origen distinto recibe `403`.
 - **Privacidad**: el servidor no escribe IP, coordenadas ni direcciones en la base ni en la consola.
 - **Formato**: JSON en UTF-8. Los errores siempre son `{"error": "mensaje para la persona"}`.
-- **Servicio dormido**: en el plan gratuito de Render el servicio se apaga tras 15 min sin uso y la
-  primera solicitud tarda cerca de un minuto. La web llama a `/api/salud` al abrir para despertarlo.
+- **Servicio dormido**: en el plan gratuito de Render el servicio se apaga tras 15 min sin uso. Render indica
+  que despertar tarda cerca de un minuto; medido el 2026-12-09: 17,5 s. La web llama a `/api/salud` al abrir para despertarlo.
 
 ## `GET /api/salud`
 
@@ -130,8 +130,8 @@ lugares conocidos no estaban, pero esos lugares sí se encuentran por su nombre 
 
 1. **Sin autocompletar**: buscar solo cuando la persona confirma (botón «Buscar» o Enter). La política de
    Nominatim prohíbe la búsqueda mientras se escribe.
-2. Mientras busca, desactivar el botón y mostrar «Buscando…». Puede tardar: 1 a 2 s normalmente y hasta
-   ~1 min si la API estaba dormida (Render gratuito). Usar un tiempo máximo de espera de 90 s.
+2. Mientras busca, desactivar el botón y mostrar «Buscando…». Puede tardar: menos de 1 s normalmente y ~20 s
+   si la API estaba dormida (medido; Render indica hasta ~1 min). Usar un tiempo máximo de espera de 90 s.
 3. Si hay **varias opciones**, mostrarlas en una lista (`nombre` + `detalle`) para que la persona elija; con
    una sola, se puede fijar directamente. Al elegir, fijar el punto con `lat` y `lon` como si se hubiera
    tocado el mapa (HU_04: luego se ajusta a la calle más cercana).
