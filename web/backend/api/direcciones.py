@@ -12,6 +12,7 @@ la IP de la persona (recibe la del servidor). La caché vive solo en memoria y s
 """
 import hashlib
 import json
+import math
 import re
 import threading
 import time
@@ -76,11 +77,44 @@ def normalizar(texto):
     return f"{texto}, Bogotá"
 
 
-def solo_la_via(normalizada):
-    """«Carrera 8 10-65, Bogotá» -> «Carrera 8, Bogotá». None si no hay placa que quitar."""
+def via_de(normalizada):
+    """«Carrera 8 10-65, Bogotá» -> «Carrera 8». None si el texto no trae placa (es un nombre de lugar)."""
     sin_ciudad = normalizada.rsplit(",", 1)[0]
     via = PLACA.sub("", sin_ciudad).strip()
-    return f"{via}, Bogotá" if via and via != sin_ciudad else None
+    return via if via and via != sin_ciudad else None
+
+
+# Avenidas que en OpenStreetMap pueden aparecer con su nombre o con su número.
+ALIAS_DE_VIAS = [
+    {"avenida boyaca", "avenida carrera 72"},
+    {"avenida caracas", "avenida carrera 14"},
+    {"avenida carrera 30", "avenida norte quito sur", "avenida nqs"},
+    {"avenida carrera 68", "avenida 68"},
+    {"avenida ciudad de cali", "avenida carrera 86"},
+    {"avenida el dorado", "avenida calle 26"},
+    {"avenida primero de mayo", "avenida calle 22 sur"},
+]
+
+
+def comparable(texto):
+    """Minúsculas, sin tildes y con espacios simples, para comparar nombres de vías."""
+    sin_tildes = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return " ".join(sin_tildes.casefold().replace(".", " ").split())
+
+
+def misma_via(pedida, encontrada):
+    """¿La vía del resultado es la que pidió la persona? («Avenida Carrera 15» = «avenida carrera 15»)."""
+    a, b = comparable(pedida), comparable(encontrada or "")
+    if not b:
+        return False
+    return a == b or any(a in grupo and b in grupo for grupo in ALIAS_DE_VIAS)
+
+
+def distancia_m(lat1, lon1, lat2, lon2):
+    """Distancia aproximada en metros (proyección local; suficiente dentro de Bogotá)."""
+    dx = (lon2 - lon1) * 111320 * math.cos(math.radians((lat1 + lat2) / 2))
+    dy = (lat2 - lat1) * 110574
+    return math.hypot(dx, dy)
 
 
 class CacheEnMemoria:
@@ -190,23 +224,31 @@ class BuscadorDeDirecciones:
         self.turno.esperar()
         return self.cliente.buscar(consulta)
 
-    def _dentro(self, crudos):
-        """Resultados dentro del perímetro urbano, sin repetidos. Devuelve (resultados, hubo_fuera)."""
-        resultados, vistos, hubo_fuera = [], set(), False
+    def _filtrar(self, crudos, via):
+        """Resultados aceptables dentro del perímetro urbano, sin repetidos.
+
+        Si la persona escribió una placa (`via` no es None), solo se acepta un resultado con placa en
+        esa misma vía: un tramo de la vía en otra parte de la ciudad o un lugar que solo comparte una
+        palabra llevaría a fijar un punto equivocado (prueba con direcciones reales, 2026-12-09).
+        Devuelve (resultados, hubo_fuera_del_perimetro).
+        """
+        resultados, hubo_fuera = [], False
         for r in crudos:
             try:
                 lat, lon = float(r["lat"]), float(r["lon"])
             except (KeyError, TypeError, ValueError):
+                continue
+            if via and not (r.get("address", {}).get("house_number") and misma_via(via, r["address"].get("road"))):
                 continue
             sector = self.perimetro.sector_en(lat, lon)
             if sector < 0:
                 hubo_fuera = True
                 continue
             nombre = nombre_de_resultado(r)
-            clave = (nombre.casefold(), round(lat, 4), round(lon, 4))
-            if clave in vistos:
+            # Repetido: mismo nombre a menos de 250 m (OpenStreetMap puede tener la misma placa en varios objetos).
+            if any(comparable(o["nombre"]) == comparable(nombre) and distancia_m(lat, lon, o["lat"], o["lon"]) < 250
+                   for o in resultados):
                 continue
-            vistos.add(clave)
             resultados.append({"nombre": nombre, "detalle": self.perimetro.describir(sector),
                                "lat": round(lat, 6), "lon": round(lon, 6), "tipo": tipo_de_resultado(r)})
         return resultados, hubo_fuera
@@ -216,18 +258,17 @@ class BuscadorDeDirecciones:
         guardada = self.cache.leer(normalizada)
         if guardada is not None:
             return guardada
-        resultados, hubo_fuera = self._dentro(self._consultar(normalizada))
+        via = via_de(normalizada)
+        resultados, hubo_fuera = self._filtrar(self._consultar(normalizada), via)
         mensaje = None
-        if not resultados and (via := solo_la_via(normalizada)):
-            resultados, fuera_via = self._dentro(self._consultar(via))
-            hubo_fuera = hubo_fuera or fuera_via
-            if resultados:
-                mensaje = "No encontramos el número exacto. Te mostramos la vía: elige el punto más cercano en el mapa."
         if not resultados:
-            mensaje = ("Esa dirección está fuera del perímetro urbano de Bogotá. Elige un punto dentro de la ciudad."
-                       if hubo_fuera else
-                       "No encontramos esa dirección en Bogotá. Revisa la nomenclatura (por ejemplo, Calle 45 # 13-20) "
-                       "o marca el punto en el mapa.")
+            if hubo_fuera:
+                mensaje = "Esa dirección está fuera del perímetro urbano de Bogotá. Elige un punto dentro de la ciudad."
+            elif via:
+                mensaje = ("No encontramos esa dirección exacta en Bogotá. Revisa la nomenclatura (por ejemplo, "
+                           "Calle 45 # 13-20), busca el lugar por su nombre o marca el punto en el mapa.")
+            else:
+                mensaje = "No encontramos ese lugar en Bogotá. Prueba con la dirección o marca el punto en el mapa."
         respuesta = {"consulta": normalizada, "resultados": resultados, "mensaje": mensaje, "atribucion": ATRIBUCION}
         self.cache.guardar(normalizada, respuesta)
         return respuesta

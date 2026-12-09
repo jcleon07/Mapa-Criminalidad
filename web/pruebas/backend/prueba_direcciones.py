@@ -23,7 +23,7 @@ sys.path.insert(0, str(RAIZ))
 from backend.api import configuracion, servidor  # noqa: E402
 from backend.api.almacenamiento import AlmacenArchivo  # noqa: E402
 from backend.api.direcciones import (BuscadorDeDirecciones, CacheEnMemoria, ClienteNominatim, ErrorDeBusqueda,  # noqa: E402
-                                     Ocupado, TurnoGlobal, normalizar, solo_la_via, validar_direccion)
+                                     Ocupado, TurnoGlobal, misma_via, normalizar, via_de, validar_direccion)
 from backend.api.manejador import Manejador  # noqa: E402
 from backend.api.perimetro import Perimetro, PerimetroPerezoso  # noqa: E402
 
@@ -96,9 +96,16 @@ class PruebaNormalizacion(unittest.TestCase):
         for entrada, esperado in casos.items():
             self.assertEqual(normalizar(entrada), esperado, entrada)
 
-    def test_solo_la_via(self):
-        self.assertEqual(solo_la_via("Calle 26B 5-93, Bogotá"), "Calle 26B, Bogotá")
-        self.assertIsNone(solo_la_via("Plaza de Bolívar, Bogotá"))
+    def test_via_de_la_direccion(self):
+        self.assertEqual(via_de("Calle 26B 5-93, Bogotá"), "Calle 26B")
+        self.assertEqual(via_de("Avenida Carrera 15 124-30, Bogotá"), "Avenida Carrera 15")
+        self.assertIsNone(via_de("Plaza de Bolívar, Bogotá"))
+
+    def test_misma_via_con_tildes_y_alias(self):
+        self.assertTrue(misma_via("Avenida Carrera 15", "avenida carrera 15"))
+        self.assertTrue(misma_via("Avenida Boyacá", "Avenida Carrera 72"))
+        self.assertFalse(misma_via("Carrera 7", "Carrera 7A"))
+        self.assertFalse(misma_via("Calle 999", None))
 
     def test_validacion_de_la_entrada(self):
         self.assertEqual(validar_direccion({"direccion": "  Cra 8   # 10-65 "})[0], "Cra 8 # 10-65")
@@ -177,19 +184,48 @@ class PruebaBuscador(unittest.TestCase):
         self.assertIsNone(respuesta["mensaje"])
         self.assertIn("OpenStreetMap", respuesta["atribucion"])
 
-    def test_sin_numero_exacto_muestra_la_via(self):
-        b, cliente = self.buscador({"Calle 26B, Bogotá": [resultado(4.6150, -74.0680, "Calle 26B", categoria="highway")]})
-        respuesta = b.buscar("Cl 26B # 5-93")
-        self.assertEqual(cliente.consultas, ["Calle 26B 5-93, Bogotá", "Calle 26B, Bogotá"])
-        self.assertEqual(respuesta["resultados"][0]["tipo"], "via")
-        self.assertIn("número exacto", respuesta["mensaje"])
+    def test_con_placa_no_acepta_tramos_de_la_via_en_otra_parte(self):
+        # Caso real (Javeriana, Carrera 7 # 40-62): Nominatim devolvió la Carrera 7 en Usme y San Cristóbal.
+        b, cliente = self.buscador({"Carrera 7 40-62, Bogotá": [
+            resultado(4.505401, -74.10919, "Carrera 7", categoria="highway"),
+            resultado(4.569574, -74.095538, "Carrera 7", categoria="highway")]})
+        respuesta = b.buscar("Carrera 7 No 40-62")
+        self.assertEqual(respuesta["resultados"], [])
+        self.assertIn("dirección exacta", respuesta["mensaje"])
+        self.assertIn("por su nombre", respuesta["mensaje"])
+        self.assertEqual(len(cliente.consultas), 1)               # una sola consulta a Nominatim
+
+    def test_con_placa_no_acepta_lugares_sin_relacion(self):
+        # Caso real (Calle 999 # 999-99): aparecieron lugares que solo comparten la palabra «Bogotá».
+        b, _ = self.buscador({"Calle 999 999-99, Bogotá": [
+            resultado(4.610017, -74.069303, "Museo de Arte Moderno de Bogotá"),
+            resultado(4.612058, -74.068822, "Edificio", "Calle 26B", "5-93")]})
+        self.assertEqual(b.buscar("Calle 999 # 999-99")["resultados"], [])
+
+    def test_repetidos_cercanos_se_unen(self):
+        # Caso real (Universidad Nacional): la misma placa en tres objetos a menos de 150 m.
+        b, _ = self.buscador({"Carrera 45 26-85, Bogotá": [
+            resultado(4.638743, -74.085238, "A", "Carrera 45", "26-85"),
+            resultado(4.638422, -74.084711, "B", "Carrera 45", "26-85"),
+            resultado(4.638076, -74.083645, "C", "Carrera 45", "26-85")]})
+        self.assertEqual(len(b.buscar("Kr 45 26-85")["resultados"]), 1)
+
+    def test_alias_de_avenida(self):
+        b, _ = self.buscador({"Avenida Boyacá 80-94, Bogotá": [resultado(4.6940, -74.1110, "Titán", "Avenida Carrera 72", "80-94")]})
+        self.assertEqual(len(b.buscar("Avenida Boyacá # 80-94")["resultados"]), 1)
+
+    def test_por_nombre_acepta_lugares_y_vias(self):
+        b, _ = self.buscador({"Museo del Oro, Bogotá": [resultado(4.6018, -74.0720, "Museo del Oro")]})
+        respuesta = b.buscar("Museo del Oro")
+        self.assertEqual(respuesta["resultados"][0]["tipo"], "lugar")
+        self.assertIsNone(respuesta["mensaje"])
 
     def test_no_encontrada_y_fuera_del_perimetro(self):
         b, _ = self.buscador({"Parque de Soacha, Bogotá": [resultado(*SOACHA, "Parque de Soacha")]})
         self.assertIn("fuera del perímetro", b.buscar("Parque de Soacha")["mensaje"])
         vacia = b.buscar("Calle 999 # 999-99")
         self.assertEqual(vacia["resultados"], [])
-        self.assertIn("No encontramos", vacia["mensaje"])
+        self.assertIn("No encontramos esa dirección exacta", vacia["mensaje"])
         self.assertIn("marca el punto en el mapa", vacia["mensaje"])
 
     def test_la_segunda_busqueda_igual_sale_de_la_cache(self):

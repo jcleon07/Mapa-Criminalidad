@@ -91,33 +91,30 @@ Content-Type: application/json
 
 | Campo | Qué es |
 |---|---|
-| `resultados` | 0 a 5 opciones, todas dentro del perímetro urbano, sin repetidos, en el orden de relevancia de Nominatim |
+| `resultados` | 0 a 5 opciones, todas dentro del perímetro urbano, sin repetidos (mismo nombre a menos de 250 m), en el orden de relevancia de Nominatim. **Si el texto trae placa** (`# 10-65`), solo se aceptan resultados con placa en esa misma vía: nunca un tramo de la vía en otra parte de la ciudad |
 | `nombre` | vía y placa (`Carrera 8 # 10-65`) o nombre del lugar (`Plaza de Bolívar`) |
 | `detalle` | barrio catastral y localidad, para distinguir opciones parecidas |
 | `lat`, `lon` | coordenadas (6 decimales) para fijar el punto en el mapa |
-| `tipo` | `direccion` (se encontró la placa), `via` (solo la vía: ubicación aproximada) o `lugar` (sitio con nombre) |
+| `tipo` | `direccion` (se encontró la placa), `via` o `lugar` (solo cuando se buscó por nombre, sin placa) |
 | `mensaje` | `null`, o un texto para mostrar tal cual (ver abajo) |
 | `atribucion` | texto que la pantalla **debe mostrar** junto a los resultados |
-
-### Respuesta 200: sin el número exacto (se muestra la vía)
-
-```json
-{"consulta": "Calle 26B 5-93, Bogotá",
- "resultados": [{"nombre": "Calle 26B", "detalle": "...", "lat": 4.615, "lon": -74.068, "tipo": "via"}],
- "mensaje": "No encontramos el número exacto. Te mostramos la vía: elige el punto más cercano en el mapa.",
- "atribucion": "..."}
-```
 
 ### Respuesta 200: no encontrada o fuera de Bogotá
 
 ```json
-{"consulta": "Calle 999 999-99, Bogotá", "resultados": [],
- "mensaje": "No encontramos esa dirección en Bogotá. Revisa la nomenclatura (por ejemplo, Calle 45 # 13-20) o marca el punto en el mapa.",
+{"consulta": "Carrera 7 40-62, Bogotá", "resultados": [],
+ "mensaje": "No encontramos esa dirección exacta en Bogotá. Revisa la nomenclatura (por ejemplo, Calle 45 # 13-20), busca el lugar por su nombre o marca el punto en el mapa.",
  "atribucion": "..."}
 ```
 
-Si Nominatim encontró algo pero fuera del perímetro urbano, `mensaje` es
-«Esa dirección está fuera del perímetro urbano de Bogotá. Elige un punto dentro de la ciudad.»
+| Caso | `mensaje` |
+|---|---|
+| texto con placa y OpenStreetMap no tiene esa placa | «No encontramos esa dirección exacta en Bogotá. Revisa la nomenclatura (por ejemplo, Calle 45 # 13-20), busca el lugar por su nombre o marca el punto en el mapa.» |
+| nombre de lugar no encontrado | «No encontramos ese lugar en Bogotá. Prueba con la dirección o marca el punto en el mapa.» |
+| encontrado, pero fuera del perímetro urbano | «Esa dirección está fuera del perímetro urbano de Bogotá. Elige un punto dentro de la ciudad.» |
+
+OpenStreetMap no tiene todas las placas de Bogotá. En la prueba con direcciones reales, algunas placas de
+lugares conocidos no estaban, pero esos lugares sí se encuentran por su nombre (por eso el mensaje lo sugiere).
 
 ### Errores
 
@@ -138,7 +135,7 @@ Si Nominatim encontró algo pero fuera del perímetro urbano, `mensaje` es
 3. Si hay **varias opciones**, mostrarlas en una lista (`nombre` + `detalle`) para que la persona elija; con
    una sola, se puede fijar directamente. Al elegir, fijar el punto con `lat` y `lon` como si se hubiera
    tocado el mapa (HU_04: luego se ajusta a la calle más cercana).
-4. Si `tipo` es `via`, avisar que la ubicación es aproximada (el `mensaje` ya lo dice).
+4. Si `tipo` es `via` (búsqueda por nombre de una vía), avisar que la vía es larga y que conviene ajustar el punto en el mapa.
 5. Si no hay resultados o hay error, mostrar el texto y **ofrecer marcar el punto en el mapa** (HU_05).
 6. Mostrar siempre `atribucion` cerca de los resultados.
 7. **Privacidad**: avisar, por ejemplo en «Acerca de los datos», que el texto buscado se envía a Nominatim

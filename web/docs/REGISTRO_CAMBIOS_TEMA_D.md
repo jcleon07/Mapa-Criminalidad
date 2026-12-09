@@ -64,3 +64,16 @@ Política de Nominatim revisada el 2026-12-09 (operations.osmfoundation.org/poli
 | `README.md` | Módulos nuevos, script de direcciones y estado de HU_05. | Documentación. |
 
 Resultado local: 51 pruebas del backend y 29 del frontend pasan. Con el servidor real y sin acceso a Nominatim, `POST /api/direcciones` responde 503 con el mensaje para marcar el punto en el mapa, y la consola muestra solo el motivo.
+
+### Fase 3, ronda 1 con direcciones reales y corrección (2026-12-09)
+
+Ronda 1 (`docs/evidencias/direcciones_2026-12-09_ronda1.md`, contra Render y Nominatim real): 8 de 12 direcciones con placa se ubicaron en el lugar y la localidad correctos (Palacio Liévano, Universidad Nacional, Biblioteca Luis Ángel Arango, Uniandes, Unicentro, Virgilio Barco, Planetario) y la Plaza de Bolívar por nombre. Defectos encontrados al revisar resultado por resultado:
+
+| Defecto | Causa | Corrección |
+|---|---|---|
+| Museo del Oro, Javeriana, Andino y Titán Plaza mostraron tramos de la misma vía en otras localidades (p. ej., Carrera 7 en Usme para la Javeriana), sin aviso. | OpenStreetMap no tiene esas placas y Nominatim devolvió la vía; el buscador aceptaba cualquier resultado dentro del perímetro. | Si el texto trae placa, solo se acepta un resultado con placa en la misma vía (`misma_via`, sin tildes ni mayúsculas, con alias de avenidas con nombre como Boyacá = Avenida Carrera 72). Si no hay, mensaje claro que sugiere buscar por nombre o marcar en el mapa. |
+| «Calle 999 # 999-99» mostró lugares sin relación (Museo de Arte Moderno de Bogotá, C. C. Santafé). | El intento de respaldo con solo la vía hizo que Nominatim buscara por «Bogotá». | Se eliminó el respaldo: una sola consulta por búsqueda (además, menos carga para Nominatim). |
+| La Universidad Nacional salió 3 veces y el Planetario 2. | La misma placa en varios objetos de OpenStreetMap a pocos metros. | Se unen resultados con el mismo nombre a menos de 250 m. |
+| El script marcaba «OK» si había resultados, aunque estuvieran en otra localidad. | El criterio era insuficiente. | `probar_direcciones.py` ahora compara la localidad del primer resultado con la esperada y clasifica en correcto / sin resultado con mensaje / INCORRECTO; se agregaron dos búsquedas por nombre (Museo del Oro, C. C. Andino); cada corrida crea su propio archivo de evidencia. |
+
+Pruebas nuevas en `prueba_direcciones.py` con los casos reales anteriores (23 en total). Resultado local: 56 pruebas del backend y 29 del frontend pasan. Falta la ronda 2 contra Nominatim real.
