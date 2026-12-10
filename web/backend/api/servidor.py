@@ -45,9 +45,15 @@ def crear_datos(entorno=None, precargar=False):
 
 
 def crear_buscador(entorno=None):
+    """Nominatim y, si hay Supabase, los cruces de calles de la base para las placas que OpenStreetMap no tiene."""
     nominatim = leer_nominatim(entorno)
+    supabase = leer_supabase(entorno)
+    cruces = None
+    if supabase:
+        base = FuenteSupabase(*supabase, espera=5.0)
+        cruces = lambda vias, otras: base.rpc("buscar_cruce", {"vias": vias, "cruces": otras})  # noqa: E731
     return BuscadorDeDirecciones(ClienteNominatim(nominatim["url"], nominatim["contacto"], nominatim["limites"]),
-                                 PerimetroPerezoso())
+                                 PerimetroPerezoso(), cruces=cruces)
 
 
 def crear_servidor(puerto, publico=False, ajustes=None, limite=None, almacen=None, buscador=None, datos=None):

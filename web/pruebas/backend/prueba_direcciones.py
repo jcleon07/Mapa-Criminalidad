@@ -23,7 +23,8 @@ sys.path.insert(0, str(RAIZ))
 from backend.api import configuracion, servidor  # noqa: E402
 from backend.api.almacenamiento import AlmacenArchivo  # noqa: E402
 from backend.api.direcciones import (BuscadorDeDirecciones, CacheEnMemoria, ClienteNominatim, ErrorDeBusqueda,  # noqa: E402
-                                     Ocupado, TurnoGlobal, misma_via, normalizar, via_de, validar_direccion)
+                                     Ocupado, TurnoGlobal, con_alias, misma_via, normalizar, partes_de_placa, via_de,
+                                     validar_direccion)
 from backend.api.manejador import Manejador  # noqa: E402
 from backend.api.perimetro import Perimetro, PerimetroPerezoso  # noqa: E402
 
@@ -233,6 +234,79 @@ class PruebaBuscador(unittest.TestCase):
         b.buscar("Plaza de Bolívar")
         b.buscar("plaza de bolívar")
         self.assertEqual(cliente.consultas, ["Plaza de Bolívar, Bogotá"])
+
+
+class CrucesFalsos:
+    """Imita public.buscar_cruce: devuelve los nodos donde se cruzan las vías pedidas."""
+
+    def __init__(self, cruces, falla=False):
+        self.cruces, self.falla, self.llamadas = cruces, falla, []
+
+    def __call__(self, vias, otras):
+        self.llamadas.append((vias, otras))
+        if self.falla:
+            raise OSError("sin base")
+        return [c for c in self.cruces if c["clave_via"] in vias and c["clave_cruce"] in otras]
+
+
+# Caso real (2026-12-10): «Cl. 39g Sur # 68G-64» existe, pero OpenStreetMap no tiene esa placa; solo la vía.
+CALLE_39G_SUR = {"clave_via": "calle39gsur", "clave_cruce": "carrera68g", "via": "Calle 39G Sur",
+                 "cruce": "Carrera 68G", "lat": 4.60231, "lon": -74.14122}
+
+
+class PruebaCruces(unittest.TestCase):
+    def test_partes_de_la_placa(self):
+        self.assertEqual(partes_de_placa(normalizar("Cl. 39g Sur # 68G-64")),
+                         ("Calle 39g Sur", ["Avenida Carrera 68G", "Carrera 68G", "Transversal 68G"]))
+        self.assertEqual(partes_de_placa(normalizar("Calle 39 G Sur # 68 G - 64"))[0], "Calle 39 G Sur")
+        self.assertEqual(partes_de_placa(normalizar("Cra 72 # 40-20 Sur")),
+                         ("Carrera 72", ["Avenida Calle 40 Sur", "Calle 40 Sur", "Diagonal 40 Sur"]))
+        self.assertEqual(partes_de_placa(normalizar("Calle 26 Bis A # 4-15"))[0], "Calle 26 Bis A")
+        self.assertIsNone(partes_de_placa(normalizar("Plaza de Bolívar")))
+        self.assertEqual(con_alias(["Carrera 72"]), ["avenidaboyaca", "avenidacarrera72", "carrera72"])
+        self.assertEqual(con_alias(["Calle 39 G Sur"]), ["avenidacalle39gsur", "calle39gsur"])
+
+    def buscador(self, respuestas, cruces):
+        return BuscadorDeDirecciones(ClienteFalso(respuestas), PERIMETRO, turno=TurnoSinEspera(), cruces=cruces)
+
+    def test_placa_sin_numero_en_osm_se_ubica_en_su_cruce(self):
+        cruces = CrucesFalsos([CALLE_39G_SUR, dict(CALLE_39G_SUR, lat=4.60240, lon=-74.14130)])   # otro nodo del cruce
+        b = self.buscador({"Calle 39g Sur 68G-64, Bogotá": [
+            resultado(4.561968, -74.10621, "Calle 39G Sur", categoria="highway")]}, cruces)
+        respuesta = b.buscar("Cl. 39g Sur # 68G-64")
+        self.assertEqual(len(respuesta["resultados"]), 1)                 # dos nodos a 15 m: un solo resultado
+        punto = respuesta["resultados"][0]
+        self.assertEqual(punto["nombre"], "Calle 39G Sur con Carrera 68G")
+        self.assertEqual(punto["tipo"], "cruce")
+        self.assertIn("Kennedy", punto["detalle"])
+        self.assertIsNone(respuesta["mensaje"])
+        self.assertIn("calle39gsur", cruces.llamadas[0][0])
+
+    def test_la_placa_exacta_de_osm_gana_y_no_consulta_cruces(self):
+        cruces = CrucesFalsos([CALLE_39G_SUR])
+        b = self.buscador({"Calle 39g Sur 68G-64, Bogotá": [
+            resultado(4.6024, -74.1411, "Casa", "Calle 39G Sur", "68G-64")]}, cruces)
+        self.assertEqual(b.buscar("Cl. 39g Sur # 68G-64")["resultados"][0]["tipo"], "direccion")
+        self.assertEqual(cruces.llamadas, [])
+
+    def test_sin_cruce_ni_base_sigue_el_mensaje_de_no_encontrada(self):
+        for cruces in (CrucesFalsos([]), CrucesFalsos([], falla=True), None):
+            respuesta = self.buscador({}, cruces).buscar("Cl. 39g Sur # 68G-64")
+            self.assertEqual(respuesta["resultados"], [])
+            self.assertIn("dirección exacta", respuesta["mensaje"])
+
+    def test_cruce_fuera_del_perimetro(self):
+        b = self.buscador({}, CrucesFalsos([dict(CALLE_39G_SUR, lat=SOACHA[0], lon=SOACHA[1])]))
+        self.assertIn("fuera del perímetro", b.buscar("Cl. 39g Sur # 68G-64")["mensaje"])
+
+    def test_si_nominatim_falla_la_placa_se_busca_igual_por_cruce(self):
+        class ClienteCaido:
+            def buscar(self, consulta, cantidad=5):
+                raise ErrorDeBusqueda("Nominatim no responde (URLError)")
+        b = BuscadorDeDirecciones(ClienteCaido(), PERIMETRO, turno=TurnoSinEspera(), cruces=CrucesFalsos([CALLE_39G_SUR]))
+        self.assertEqual(b.buscar("Cl. 39g Sur # 68G-64")["resultados"][0]["tipo"], "cruce")
+        with self.assertRaises(ErrorDeBusqueda):
+            b.buscar("Plaza de Bolívar")                                   # un lugar no tiene cruce: sigue el error
 
 
 class PruebaApiDirecciones(unittest.TestCase):

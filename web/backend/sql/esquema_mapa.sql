@@ -314,6 +314,42 @@ language sql stable set search_path = public, extensions as $$
      and relname in ('fuente_corte', 'barrio', 'nodo_vial', 'segmento_vial', 'estadistica_hurto_barrio', 'consulta');
 $$;
 
+-- Búsqueda por dirección (HU_05) cuando OpenStreetMap no tiene la placa: «Calle 39G Sur # 68G-64» se ubica en
+-- el cruce de la Calle 39G Sur con la Carrera 68G, buscando los nodos que comparten tramos con los dos nombres.
+-- clave_via normaliza los nombres igual que la API: minúsculas, sin tildes y solo letras y números
+-- («Calle 39 G Sur» -> «calle39gsur»).
+create or replace function public.clave_via(nombre text) returns text
+language sql immutable parallel safe set search_path = public as $$
+  select regexp_replace(translate(lower(nombre), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]', '', 'g');
+$$;
+
+create index if not exists segmento_vial_clave_via_idx on public.segmento_vial (public.clave_via(nombre_calle));
+
+create or replace function public.buscar_cruce(vias text[], cruces text[]) returns json
+language sql stable set search_path = public, extensions as $$
+  with tramos_via as (
+    select nombre_calle, id_nodo_origen, id_nodo_destino from segmento_vial where clave_via(nombre_calle) = any (vias)
+  ), tramos_cruce as (
+    select nombre_calle, id_nodo_origen, id_nodo_destino from segmento_vial where clave_via(nombre_calle) = any (cruces)
+  ), nodos_via as (
+    select id_nodo_origen as id_nodo, nombre_calle from tramos_via
+    union select id_nodo_destino, nombre_calle from tramos_via
+  ), nodos_cruce as (
+    select id_nodo_origen as id_nodo, nombre_calle from tramos_cruce
+    union select id_nodo_destino, nombre_calle from tramos_cruce
+  ), comunes as (
+    select distinct on (v.id_nodo) v.id_nodo, v.nombre_calle as via, c.nombre_calle as cruce
+      from nodos_via v join nodos_cruce c using (id_nodo)
+     order by v.id_nodo
+     limit 20
+  )
+  select coalesce(json_agg(json_build_object(
+           'via', k.via, 'cruce', k.cruce,
+           'lat', round(ST_Y(n.geometria_punto)::numeric, 6), 'lon', round(ST_X(n.geometria_punto)::numeric, 6))
+         order by k.id_nodo), '[]'::json)
+    from comunes k join nodo_vial n using (id_nodo);
+$$;
+
 -- Solo el servidor ejecuta estas funciones (PostgreSQL da EXECUTE a PUBLIC por defecto).
 do $$
 declare f text;
@@ -321,7 +357,8 @@ begin
   foreach f in array array[
     'datos_sectores()', 'datos_hurtos()', 'red_indice()', 'red_celdas(text[])', 'vaciar_datos_mapa()',
     'cargar_fuentes(json)', 'cargar_barrios(json)', 'cargar_nodos(json)', 'cargar_segmentos(json)',
-    'cargar_estadisticas(json)', 'espacio_datos_mapa()', 'analizar_datos_mapa()']
+    'cargar_estadisticas(json)', 'espacio_datos_mapa()', 'analizar_datos_mapa()', 'clave_via(text)',
+    'buscar_cruce(text[], text[])']
   loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);

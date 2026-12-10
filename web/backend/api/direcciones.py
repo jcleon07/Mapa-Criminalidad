@@ -77,6 +77,54 @@ def normalizar(texto):
     return f"{texto}, Bogotá"
 
 
+# Placa completa: «Calle 39G Sur 68G-64» -> vía «Calle 39G Sur», cruce «68G», distancia 64 m (y sufijo Sur/Este
+# del cruce cuando va al final: «Carrera 72 40-20 Sur» -> cruce «Calle 40 Sur»).
+TIPOS_CALLE = ("Avenida Calle", "Calle", "Diagonal")
+TIPOS_CARRERA = ("Avenida Carrera", "Carrera", "Transversal")
+NUMERO_DE_VIA = r"\d+(?:\s?[A-Za-z](?![A-Za-z]))?(?:\s[Bb][Ii][Ss])?(?:\s?[A-Za-z](?![A-Za-z]))?"
+PLACA_PARTES = re.compile(
+    rf"^(?P<tipo>Avenida Carrera|Avenida Calle|Carrera|Calle|Diagonal|Transversal)\s(?P<numero>{NUMERO_DE_VIA})"
+    rf"(?:\s(?P<sufijo_via>Sur|Este))?\s(?P<cruce>{NUMERO_DE_VIA})\s*-\s*\d+(?:\s?[A-Za-z](?![A-Za-z]))?"
+    rf"(?:\s(?P<sufijo_cruce>Sur|Este))?$")
+
+
+def clave_via(nombre):
+    """Igual que public.clave_via en la base: «Calle 39 G Sur» -> «calle39gsur»."""
+    sin_tildes = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", sin_tildes)
+
+
+def con_alias(nombres):
+    """Agrega los otros nombres de cada vía (ALIAS_DE_VIAS) y la variante con o sin «Avenida»."""
+    variantes = set()
+    for nombre in nombres:
+        variantes.add(nombre)
+        for tipo in ("Carrera", "Calle"):
+            if nombre.startswith(f"Avenida {tipo} "):
+                variantes.add(nombre[len("Avenida "):])
+            elif nombre.startswith(f"{tipo} "):
+                variantes.add(f"Avenida {nombre}")
+    claves = {clave_via(nombre) for nombre in variantes}
+    for grupo in ALIAS_DE_VIAS:
+        if any(comparable(nombre) in grupo for nombre in variantes):
+            claves.update(clave_via(otro) for otro in grupo)
+    return sorted(claves)
+
+
+def partes_de_placa(normalizada):
+    """«Calle 39G Sur 68G-64, Bogotá» -> («Calle 39G Sur», [«Avenida Carrera 68G», «Carrera 68G», «Transversal 68G»]).
+
+    None si el texto no es una placa de la nomenclatura (por ejemplo, un nombre de lugar).
+    """
+    partes = PLACA_PARTES.match(normalizada.rsplit(",", 1)[0].strip())
+    if not partes:
+        return None
+    via = f"{partes['tipo']} {partes['numero']}" + (f" {partes['sufijo_via']}" if partes["sufijo_via"] else "")
+    tipos = TIPOS_CARRERA if partes["tipo"] in TIPOS_CALLE else TIPOS_CALLE
+    sufijo = f" {partes['sufijo_cruce']}" if partes["sufijo_cruce"] else ""
+    return via, [f"{tipo} {partes['cruce']}{sufijo}" for tipo in tipos]
+
+
 def via_de(normalizada):
     """«Carrera 8 10-65, Bogotá» -> «Carrera 8». None si el texto no trae placa (es un nombre de lugar)."""
     sin_ciudad = normalizada.rsplit(",", 1)[0]
@@ -215,10 +263,13 @@ def nombre_de_resultado(r):
 class BuscadorDeDirecciones:
     """Orquesta: normalizar -> caché -> turno -> Nominatim -> perímetro -> respuesta para la web."""
 
-    def __init__(self, cliente, perimetro, cache=None, turno=None):
+    def __init__(self, cliente, perimetro, cache=None, turno=None, cruces=None):
+        """cruces: función opcional (vías, cruces) -> [{via, cruce, lat, lon}] que consulta los cruces en la
+        base (public.buscar_cruce). Sin ella, una placa que OpenStreetMap no tenga no se encuentra."""
         self.cliente, self.perimetro = cliente, perimetro
         self.cache = cache or CacheEnMemoria()
         self.turno = turno or TurnoGlobal()
+        self.cruces = cruces
 
     def _consultar(self, consulta):
         self.turno.esperar()
@@ -253,13 +304,57 @@ class BuscadorDeDirecciones:
                                "lat": round(lat, 6), "lon": round(lon, 6), "tipo": tipo_de_resultado(r)})
         return resultados, hubo_fuera
 
+    def _por_cruce(self, normalizada):
+        """La placa en la esquina de su cuadra: el cruce de la vía con la vía de la placa («# 68G-64» -> Carrera 68G).
+
+        Muchas placas de Bogotá no están en OpenStreetMap, pero las calles sí. El punto queda a una cuadra o
+        menos de la puerta, suficiente para calcular una ruta a pie; la web pide revisarlo en el mapa.
+        Devuelve (resultados, hubo_fuera_del_perimetro).
+        """
+        partes = partes_de_placa(normalizada)
+        if not partes or not self.cruces:
+            return [], False
+        via, cruces = partes
+        try:
+            filas = self.cruces(con_alias([via]), con_alias(cruces)) or []
+        except Exception:                      # la base no responde: se informa como «no encontrada»
+            return [], False
+        resultados, hubo_fuera = [], False
+        for fila in filas:
+            try:
+                lat, lon = float(fila["lat"]), float(fila["lon"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            sector = self.perimetro.sector_en(lat, lon)
+            if sector < 0:
+                hubo_fuera = True
+                continue
+            # Un mismo cruce puede tener varios nodos (calzadas separadas, glorietas): uno por cada 150 m.
+            if any(distancia_m(lat, lon, o["lat"], o["lon"]) < 150 for o in resultados):
+                continue
+            nombre = f"{fila.get('via') or via} con {fila.get('cruce') or cruces[1]}"
+            resultados.append({"nombre": nombre, "detalle": self.perimetro.describir(sector),
+                               "lat": round(lat, 6), "lon": round(lon, 6), "tipo": "cruce"})
+            if len(resultados) == 5:
+                break
+        return resultados, hubo_fuera
+
     def buscar(self, texto):
         normalizada = normalizar(texto)
         guardada = self.cache.leer(normalizada)
         if guardada is not None:
             return guardada
         via = via_de(normalizada)
-        resultados, hubo_fuera = self._filtrar(self._consultar(normalizada), via)
+        try:
+            crudos, fallo = self._consultar(normalizada), None
+        except ErrorDeBusqueda as error:           # sin Nominatim todavía se puede ubicar una placa por su cruce
+            crudos, fallo = [], error
+        resultados, hubo_fuera = self._filtrar(crudos, via)
+        if not resultados and via:
+            resultados, fuera_por_cruce = self._por_cruce(normalizada)
+            hubo_fuera = hubo_fuera or fuera_por_cruce
+        if not resultados and fallo:
+            raise fallo
         mensaje = None
         if not resultados:
             if hubo_fuera:

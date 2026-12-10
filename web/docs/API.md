@@ -96,7 +96,7 @@ Content-Type: application/json
 | `nombre` | vía y placa (`Carrera 8 # 10-65`) o nombre del lugar (`Plaza de Bolívar`) |
 | `detalle` | barrio catastral y localidad, para distinguir opciones parecidas |
 | `lat`, `lon` | coordenadas (6 decimales) para fijar el punto en el mapa |
-| `tipo` | `direccion` (se encontró la placa), `via` o `lugar` (solo cuando se buscó por nombre, sin placa) |
+| `tipo` | `direccion` (se encontró la placa), `cruce` (la placa no está en OpenStreetMap y se ubicó en la esquina de su cuadra; ver abajo), `via` o `lugar` (solo cuando se buscó por nombre, sin placa) |
 | `mensaje` | `null`, o un texto para mostrar tal cual (ver abajo) |
 | `atribucion` | texto que la pantalla **debe mostrar** junto a los resultados |
 
@@ -110,12 +110,19 @@ Content-Type: application/json
 
 | Caso | `mensaje` |
 |---|---|
-| texto con placa y OpenStreetMap no tiene esa placa | «No encontramos esa dirección exacta en Bogotá. Revisa la nomenclatura (por ejemplo, Calle 45 # 13-20), busca el lugar por su nombre o marca el punto en el mapa.» |
+| texto con placa, OpenStreetMap no tiene esa placa y tampoco se encontró el cruce de las dos vías | «No encontramos esa dirección exacta en Bogotá. Revisa la nomenclatura (por ejemplo, Calle 45 # 13-20), busca el lugar por su nombre o marca el punto en el mapa.» |
 | nombre de lugar no encontrado | «No encontramos ese lugar en Bogotá. Prueba con la dirección o marca el punto en el mapa.» |
 | encontrado, pero fuera del perímetro urbano | «Esa dirección está fuera del perímetro urbano de Bogotá. Elige un punto dentro de la ciudad.» |
 
-OpenStreetMap no tiene todas las placas de Bogotá. En la prueba con direcciones reales, algunas placas de
-lugares conocidos no estaban, pero esos lugares sí se encuentran por su nombre (por eso el mensaje lo sugiere).
+OpenStreetMap no tiene todas las placas de Bogotá (en muchos barrios no tiene ninguna), pero sí casi todas las
+calles. Por eso, si Nominatim no devuelve la placa, el servidor busca el **cruce** de la vía con la vía de la
+placa en la base: «Calle 39G Sur # 68G-64» se ubica en el cruce de la Calle 39G Sur con la Carrera 68G
+(función `public.buscar_cruce`, sobre los nombres de `segmento_vial`). El punto queda en la esquina de la cuadra,
+a lo sumo a una cuadra de la puerta; el resultado sale con `tipo` `cruce` y nombre «Calle 39G Sur con Carrera 68G».
+Para una calle se prueban Carrera, Avenida Carrera y Transversal; para una carrera, Calle, Avenida Calle y Diagonal;
+«Sur» o «Este» al final de la placa van con la vía del cruce («Carrera 72 # 40-20 Sur» -> Calle 40 Sur). Si
+Nominatim no responde pero el cruce se encuentra, la búsqueda responde igual. Los lugares conocidos se
+encuentran también por su nombre.
 
 ### Errores
 
@@ -138,7 +145,7 @@ Implementadas en `frontend/js/servicios/direcciones.js` (llamada y errores) y `f
 3. Si hay **varias opciones**, mostrarlas en una lista (`nombre` + `detalle`) para que la persona elija; con
    una sola, se puede fijar directamente. Al elegir, fijar el punto con `lat` y `lon` como si se hubiera
    tocado el mapa (HU_04: luego se ajusta a la calle más cercana).
-4. Si `tipo` es `via` (búsqueda por nombre de una vía), avisar que la vía es larga y que conviene ajustar el punto en el mapa.
+4. Si `tipo` es `via` (búsqueda por nombre de una vía), avisar que la vía es larga y que conviene ajustar el punto en el mapa. Si es `cruce`, avisar que el punto es la esquina de la cuadra.
 5. Si no hay resultados o hay error, mostrar el texto y **ofrecer marcar el punto en el mapa** (HU_05).
 6. Mostrar siempre `atribucion` cerca de los resultados.
 7. **Privacidad**: avisar, por ejemplo en «Acerca de los datos», que el texto buscado se envía a Nominatim

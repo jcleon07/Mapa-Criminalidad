@@ -61,7 +61,9 @@ async function elegir(resultado) {
   $('direccion').value = '';
   const via = resultado.tipo === 'via'
     ? ' Es una vía larga: revisa en el mapa que el punto quedó donde quieres y, si no, toca el lugar exacto.'
-    : '';
+    : resultado.tipo === 'cruce'
+      ? ' Es la esquina de esa cuadra: si hace falta, toca en el mapa el lugar exacto.'
+      : '';
   estadoDeBusqueda(`${NOMBRE[tipo][0].toUpperCase()}${NOMBRE[tipo].slice(1)} fijado en ${resultado.nombre}.${via}`);
 }
 
