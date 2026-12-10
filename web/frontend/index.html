@@ -11,11 +11,10 @@
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
   <link rel="stylesheet" href="css/fuentes.css">
   <link rel="stylesheet" href="css/estilos.css">
-  <!-- Tema antes de pintar, para que no parpadee: la elección guardada o, si no hay, la del sistema. -->
   <script>
     (function () {
       var tema = null;
-      try { tema = localStorage.getItem('ruta-segura:tema'); } catch (e) { /* sin almacenamiento */ }
+      try { tema = localStorage.getItem('ruta-segura:tema'); } catch (e) {}
       if (tema !== 'claro' && tema !== 'oscuro') tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
       document.documentElement.dataset.tema = tema;
     })();
@@ -25,7 +24,6 @@
   <a class="salto" href="#panel-cuerpo">Saltar al panel de rutas</a>
   <a class="salto" href="#mapa">Saltar al mapa</a>
 
-  <!-- Degradados de los halos del mapa de calor (HU_03): escala ámbar → vino, de menor a mayor riesgo. -->
   <svg class="definiciones" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <radialGradient id="halo-1"><stop offset="0" stop-color="#F6B44A"/><stop offset=".55" stop-color="#F6B44A" stop-opacity=".62"/><stop offset="1" stop-color="#F6B44A" stop-opacity="0"/></radialGradient>
@@ -58,7 +56,6 @@
       </button>
     </header>
 
-    <!-- Aviso de limitaciones, siempre visible (RNF_04). -->
     <p class="limitaciones" id="limitaciones">
       <span class="circulo" aria-hidden="true"><svg class="icono" viewBox="0 0 24 24" focusable="false"><path d="M12 3.5 21.5 20h-19Z"/><path d="M12 10v4.5M12 17.2v.01"/></svg></span>
       <span><strong>Riesgo relativo aproximado</strong><span class="solo-ancho">, calculado con registros históricos de hurto a personas.

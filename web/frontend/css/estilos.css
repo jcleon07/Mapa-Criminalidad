@@ -1,36 +1,24 @@
-/* Ruta Segura Bogotá: estilos. Sigue DESIGN.md (raíz del repositorio).
-
-   - Fondo crema (#FAF7F2), superficies blancas, texto carbón (#2B2A27). Nada de negro puro.
-   - Un solo acento con significado: verde de seguridad (#3FA66F) para lo importante o seguro
-     (ruta de menor exposición, acción principal, selección). Como relleno lleva texto carbón
-     encima; como texto, ícono o foco se usa #1E6B45. Gris cálido para lo secundario.
-   - Rojo solo para los avisos de problema (#AE3328), nunca para decorar.
-   - Bordes redondeados en una sola escala (8 / 10 / 12 / 20 px). Sombra solo en lo que flota sobre
-     el mapa. Íconos de aviso dentro de un círculo de acento suave.
-   - Accesibilidad (WCAG 2.2 AA): texto de 14 px o más y contraste de 4,5:1 o más, bordes de
-     controles de 3:1 o más donde son la única pista, foco siempre visible, objetivos de 44 px. */
-
 :root {
   --fondo: #FAF7F2;
   --superficie: #FFFFFF;
-  --hundido: #F2EDE5;          /* grupos, hover y aviso de limitaciones (tenue 4,8:1) */
-  --texto: #2B2A27;            /* 13,4:1 sobre crema */
-  --tenue: #6B675F;            /* texto de apoyo y rótulos: 5,3:1 sobre crema, 5,6:1 sobre blanco */
-  --borde: #CFC7BA;            /* contorno suave de botones (los identifica su texto, no el borde) */
-  --borde-fuerte: #8C857A;     /* contorno en hover y donde el borde es la única pista (3,65:1) */
+  --hundido: #F2EDE5;
+  --texto: #2B2A27;
+  --tenue: #6B675F;
+  --borde: #CFC7BA;
+  --borde-fuerte: #8C857A;
   --divisor: #E8E2D8;
-  --acento: #3FA66F;           /* verde de seguridad, relleno con texto carbón: 4,7:1. Nunca como texto */
+  --acento: #3FA66F;
   --acento-hover: #5DB687;
-  --acento-texto: #1E6B45;     /* texto, íconos y foco: 6,1:1 sobre crema, 5,6:1 sobre acento-suave */
-  --acento-suave: #E2F2E7;     /* selección, etiquetas y círculo de los íconos */
-  --alerta-texto: #AE3328;     /* avisos de problema: 6:1 sobre crema, 5,2:1 sobre alerta-suave */
+  --acento-texto: #1E6B45;
+  --acento-suave: #E2F2E7;
+  --alerta-texto: #AE3328;
   --alerta-suave: #FBE3DF;
   --favorable-suave: var(--acento-suave);
   --favorable-texto: var(--acento-texto);
-  --sobre-acento: #2B2A27;     /* texto sobre el relleno verde (4,7:1) */
+  --sobre-acento: #2B2A27;
   --ruta-corta: #8C857A;
-  --ruta-alternativa: #3FA66F;  /* 3,05:1 contra el halo blanco */
-  --halo-ruta: #FFFFFF;        /* separa las rutas del mapa */
+  --ruta-alternativa: #3FA66F;
+  --halo-ruta: #FFFFFF;
   --mapa-fondo: #EDE8E0;
   --atribucion: rgb(255 255 255 / .9);
   --sombra-color: rgb(43 42 39 / .08);
@@ -55,7 +43,6 @@
   --t: 160ms cubic-bezier(.2, .7, .2, 1);
   --ancho-panel: 400px;
 
-  /* Una sola familia (Golos Text, OFL) con varios pesos: títulos 600–700, texto 400. */
   --letra: "Golos Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 
   font-family: var(--letra);
@@ -63,23 +50,21 @@
   color-scheme: light;
 }
 
-/* Modo oscuro (DESIGN.md): la misma estructura, el blanco pasa a carbón cálido y el resto se adapta.
-   El tema lo fija un script en el <head> (elección guardada o la del sistema) y el botón de la cabecera. */
 :root[data-tema="oscuro"] {
   --fondo: #1A1917;
   --superficie: #232220;
   --hundido: #2C2A27;
-  --texto: #F2EDE5;            /* 13,6:1 sobre los paneles */
-  --tenue: #ADA69B;            /* 6,6:1 */
+  --texto: #F2EDE5;
+  --tenue: #ADA69B;
   --borde: #3E3B36;
-  --borde-fuerte: #857E73;     /* 4:1 */
+  --borde-fuerte: #857E73;
   --divisor: #34312D;
-  --acento-texto: #7CCB9C;     /* 8,2:1 */
+  --acento-texto: #7CCB9C;
   --acento-suave: #1E3327;
-  --alerta-texto: #F29386;     /* 7:1 */
+  --alerta-texto: #F29386;
   --alerta-suave: #3A2321;
-  --sobre-acento: #1A1917;     /* 5,8:1 sobre el verde */
-  --ruta-corta: #A39C91;       /* 4,3:1 sobre el mapa oscuro; la verde, 3,8:1 */
+  --sobre-acento: #1A1917;
+  --ruta-corta: #A39C91;
   --halo-ruta: #1A1917;
   --mapa-fondo: #262522;
   --atribucion: rgb(35 34 32 / .9);
@@ -104,12 +89,10 @@ a { color: var(--acento-texto); text-underline-offset: 3px; }
 input, select, textarea { caret-color: var(--acento-texto); accent-color: var(--acento-texto); }
 strong, b { font-weight: 600; }
 
-/* Rótulos (DESIGN.md, estilo Behance): mayúsculas espaciadas solo para nombrar un dato o un grupo. */
 legend, .cifras dt, .leyenda-titulo > span:first-child {
   font-size: .875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue);
 }
 
-/* Íconos de línea: mismo trazo en toda la interfaz. */
 .circulo {
   flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
   background: var(--acento-suave); color: var(--acento-texto);
@@ -119,7 +102,6 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
   fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* Foco: anillo verde oscuro separado del control; sigue el radio del elemento. */
 :focus-visible { outline: 2px solid var(--acento-texto); outline-offset: 2px; }
 
 .oculto, .definiciones {
@@ -132,8 +114,6 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
   border-radius: var(--r-btn); text-decoration: none;
 }
 .salto:focus { top: 8px; }
-
-/* ------------------------------------------------------------ botones (un solo sistema) */
 
 .boton-cabecera, .boton-suave, .cerrar, .desplegar, .asa {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
@@ -153,8 +133,6 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
   color: var(--acento-texto); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; font-size: .9375rem;
 }
 .boton-enlace:hover { text-decoration-thickness: 2px; }
-
-/* ------------------------------------------------------------ estructura */
 
 .app {
   display: grid;
@@ -188,7 +166,6 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* Aviso de limitaciones (RNF_04): siempre visible. */
 .limitaciones {
   grid-column: 1 / -1;
   display: flex; align-items: center; gap: 10px;
@@ -205,7 +182,6 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
   background: var(--superficie); border-top: var(--linea); border-right: var(--linea);
   transition: visibility 0s linear 0s;
 }
-/* El contenido conserva su ancho mientras la columna se cierra, para no re-acomodarse al animar. */
 .panel > * { width: var(--ancho-panel); flex-shrink: 0; }
 .panel > .panel-cuerpo { flex: 1 1 auto; }
 .app[data-panel="plegado"] .panel { visibility: hidden; border-right-width: 0; transition: visibility 0s linear 240ms; }
@@ -235,11 +211,6 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
 }
 .app[data-panel="plegado"] .leaflet-top.leaflet-left { top: 60px; }
 
-/* ------------------------------------------------------------ secciones */
-
-/* Secciones plegables del panel (RITE, ronda 2). El título es el botón: nombre a la izquierda, resumen
-   del estado en gris cuando está plegada y la misma flecha de "¿Cómo se usa?" a la derecha.
-   El contenido se abre con una transición de altura (grid 0fr → 1fr) y, plegado, queda inerte. */
 .bloque { padding: 10px 0; }
 .bloque + .bloque { border-top: var(--linea); }
 .como-usar + .bloque { margin-top: 8px; }
@@ -264,7 +235,6 @@ legend, .cifras dt, .leyenda-titulo > span:first-child {
 .bloque-boton[aria-expanded="false"]::after { transform: translateY(-2px) rotate(45deg); }
 .bloque-cuerpo { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 220ms cubic-bezier(.2, .7, .2, 1); }
 .bloque[data-abierto="false"] .bloque-cuerpo { grid-template-rows: 0fr; }
-/* El relleno deja espacio a los anillos de foco, que el recorte (overflow) cortaría. */
 .bloque-interior { min-height: 0; overflow: hidden; padding: 6px 4px 10px; margin: 0 -4px; transition: opacity 220ms, padding 220ms; }
 .bloque[data-abierto="false"] .bloque-interior { opacity: 0; padding-top: 0; padding-bottom: 0; }
 .nota { font-size: .9375rem; color: var(--tenue); }
@@ -296,8 +266,6 @@ kbd {
   background: var(--superficie); border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 6px;
 }
 
-/* ------------------------------------------------------------ origen y destino */
-
 .puntos { display: grid; gap: 8px; }
 .punto {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
@@ -313,7 +281,6 @@ kbd {
 .punto-estado { font-size: .9375rem; color: var(--tenue); }
 .punto[aria-pressed="true"] .punto-estado { color: var(--texto); }
 
-/* Fichas A y B: se distinguen por la forma (círculo y cuadrado redondeado), no solo por el color. */
 .ficha {
   flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px;
   font-weight: 700; font-size: 1.0625rem; line-height: 1;
@@ -325,7 +292,6 @@ kbd {
 
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
-/* Búsqueda por dirección (HU_05): sin autocompletar, se busca al confirmar. */
 .busqueda { display: grid; gap: 8px; margin-top: 14px; }
 .busqueda-rotulo { font-weight: 600; font-size: .9375rem; }
 .busqueda-fila { display: flex; gap: 8px; }
@@ -350,7 +316,6 @@ kbd {
 .opcion-detalle { font-size: .875rem; color: var(--tenue); }
 .atribucion-busqueda { font-size: .875rem; color: var(--tenue); }
 
-/* Mensajes y avisos (Figma): ícono en círculo de acento suave y texto, sin caja alrededor. */
 .mensaje, .aviso { display: flex; align-items: flex-start; gap: 12px; font-size: .9375rem; color: var(--texto); }
 .mensaje > :last-child, .aviso > :last-child { padding-top: 5px; }
 .mensaje { margin-top: 16px; }
@@ -359,8 +324,6 @@ kbd {
   background: var(--alerta-suave) var(--icono-alerta) center / 18px no-repeat;
 }
 .mensaje strong { display: block; }
-
-/* ------------------------------------------------------------ rutas */
 
 .tarjeta {
   padding: 16px; margin-top: 10px; border-radius: var(--r-md);
@@ -373,7 +336,6 @@ kbd {
   font-weight: 700; font-size: 1.125rem; margin-bottom: 12px;
 }
 .tarjeta-alternativa h3 { color: var(--acento-texto); }
-/* La única cifra grande es el % de riesgo evitado (tarjeta de menor exposición); el resto, pequeñas. */
 .cifras { display: grid; grid-template-columns: repeat(3, max-content); gap: 10px 28px; margin: 0; }
 .cifras div { min-width: 0; }
 .cifras dt { margin-bottom: 2px; }
@@ -390,19 +352,15 @@ kbd {
 .ventaja.costo { background: var(--hundido); color: var(--tenue); }
 .aviso { margin: 0 0 14px; }
 .aviso.favorable .circulo { background: var(--favorable-suave); color: var(--favorable-texto); }
-/* Avisos de problema (y el aviso de limitaciones) en rojo: el verde queda solo para lo seguro. */
 .aviso:not(.favorable) .circulo, .limitaciones .circulo { background: var(--alerta-suave); color: var(--alerta-texto); }
 .calculo { margin-top: 12px; font-size: .875rem; color: var(--tenue); }
 
-/* Muestras de línea: igual que en el mapa (la segura continua, la corta discontinua). */
 .muestra {
   flex: none; display: inline-block; width: 34px; height: 6px; border-radius: var(--r-pill);
   background: repeating-linear-gradient(90deg, var(--ruta-corta) 0 7px, transparent 7px 11px);
 }
 .muestra-alternativa { height: 8px; background: var(--ruta-alternativa); }
 .muestra-cobertura { height: 0; background: none; box-shadow: none; border-radius: 0; border-top: 2px dotted var(--tenue); }
-
-/* ------------------------------------------------------------ periodo y franja */
 
 .periodo { display: grid; gap: 10px; margin-top: 12px; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -454,12 +412,8 @@ select:hover { border-color: var(--texto); }
 .interruptor input:checked + .interruptor-pista::after { transform: translateX(18px); }
 .interruptor input:focus-visible + .interruptor-pista { outline: 2px solid var(--acento-texto); outline-offset: 3px; }
 
-/* ------------------------------------------------------------ mapa */
-
 .leaflet-container { font: inherit; }
 .leaflet-container:focus-visible { outline: 3px solid var(--acento-texto); outline-offset: -3px; }
-/* Con ratón o toque (incluido el clic derecho) el mapa recibe el foco, pero el anillo y la cruz son
-   ayudas de teclado: solo se muestran si la última interacción fue con el teclado (RITE, ronda 1). */
 [data-entrada="puntero"] .leaflet-container:focus-visible { outline: none; }
 .leaflet-tile-pane { filter: var(--teselas); }
 .leaflet-control-attribution { font-size: 12.5px; background: var(--atribucion) !important; color: var(--tenue); border-top-left-radius: var(--r-sm); }
@@ -475,7 +429,6 @@ select:hover { border-color: var(--texto); }
 .leaflet-left .leaflet-control { margin-left: 12px; }
 .leaflet-top .leaflet-control { margin-top: 12px; }
 .leaflet-top.leaflet-left { transition: top var(--t); }
-/* Control de giro: mismos botones que el zoom. La brújula gira con el mapa y la aguja norte va en verde. */
 .control-giro button {
   display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
   border-bottom: 1px solid var(--divisor); background: var(--superficie); color: var(--texto); cursor: pointer;
@@ -489,7 +442,6 @@ select:hover { border-color: var(--texto); }
 .aguja-sur { fill: var(--borde-fuerte); }
 .brujula.girado { background: var(--acento-suave); }
 
-/* Rutas: la de menor exposición continua y verde, encima; la más corta gris y discontinua, debajo. */
 .ruta-halo { stroke: var(--halo-ruta); }
 .ruta-corta { stroke: var(--ruta-corta); }
 .ruta-segura { stroke: var(--ruta-alternativa); }
@@ -511,7 +463,6 @@ select:hover { border-color: var(--texto); }
 .leyenda {
   position: absolute; left: 12px; bottom: 30px; z-index: 600; width: 256px;
   background: var(--superficie); border-radius: var(--r-md); box-shadow: var(--sombra); font-size: .9375rem;
-  /* Nunca más alta que el mapa ni encima de la atribución: el cuerpo se desplaza si no cabe. */
   display: flex; flex-direction: column; max-height: calc(100% - 42px);
 }
 .leyenda-titulo {
@@ -543,8 +494,6 @@ select:hover { border-color: var(--texto); }
 }
 .carga.error { background: var(--alerta-suave); color: var(--alerta-texto); border-radius: var(--r-md); }
 
-/* ------------------------------------------------------------ acerca de los datos */
-
 .acerca {
   width: min(680px, calc(100vw - 24px)); max-height: min(86vh, 900px); padding: 0;
   background: var(--superficie); color: var(--texto); border: 0; border-radius: var(--r-lg);
@@ -568,8 +517,6 @@ select:hover { border-color: var(--texto); }
 .destacado { background: var(--acento-suave); border-radius: var(--r-md); padding: 10px 14px; margin-top: 12px; color: var(--texto); }
 
 .sin-js { padding: 20px; }
-
-/* ------------------------------------------------------------ pantallas angostas (desde 320 px) */
 
 @media (max-width: 860px) {
   .app { display: flex; flex-direction: column; }
@@ -603,8 +550,6 @@ select:hover { border-color: var(--texto); }
   .cifras .cifra-principal dd, .cifra-grande { font-size: 2.125rem; }
   .bloque { padding: 6px 0; }
   .bloque-nombre { font-size: 1.0625rem; }
-  /* En el celular se gira solo con dos dedos: sin botones de giro. La brújula aparece únicamente
-     cuando el mapa está girado, para poder volver al norte con un toque. */
   .control-giro button:not(.brujula) { display: none; }
   .control-giro:has(.brujula:not(.girado)) { display: none; }
   .acerca { width: 100vw; max-width: 100vw; max-height: 100vh; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
@@ -619,7 +564,6 @@ select:hover { border-color: var(--texto); }
   .texto-corto { display: inline; }
 }
 
-/* Con el botón de tema en la cabecera, a 360 px o menos el logo cede su espacio al nombre. */
 @media (max-width: 360px) {
   .marca-icono { display: none; }
 }
@@ -628,7 +572,6 @@ select:hover { border-color: var(--texto); }
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
-/* Modo de alto contraste de Windows: se conservan bordes, foco, selección y la escala de riesgo. */
 @media (forced-colors: active) {
   .control-giro button, .punto, .boton-suave, .boton-cabecera, .boton-tema, .cerrar, .desplegar, .plegar, .asa, select, .leyenda, .segmentos, .segmentos label, .interruptor-pista, .tarjeta, .mensaje, .aviso, .limitaciones, .opcion, .busqueda input { border: 1px solid CanvasText; }
   .segmentos input:checked + label, .punto[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }

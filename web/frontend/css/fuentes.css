@@ -1,8 +1,3 @@
-/* Fuente de Ruta Segura Bogotá (licencia SIL Open Font License 1.1). Ver DESIGN.md.
-   - Golos Text (Paratype): grotesca para interfaces, una sola familia para títulos y texto (400, 500, 600, 700).
-   Se carga de la copia local (vendor/fuentes, la descarga scripts/descargar_datos.py) y, si no
-   está, del CDN de jsDelivr. Sin ninguna de las dos se usan las fuentes del sistema. */
-
 @font-face {
   font-family: "Golos Text";
   font-style: normal;

@@ -1,4 +1,3 @@
-// Sección «Tu trayecto a pie» (HU_04): punto activo, puntos fijados y zona con calles cargadas.
 import { bordeDeCobertura } from '../dominio/rutas.js';
 import { estado, servicios } from '../estado.js';
 import { $ } from './dom.js';
@@ -28,7 +27,6 @@ export function mostrarPuntos() {
   $('invertir').disabled = !(origen && destino);
 }
 
-/** Si la red de calles no cubre toda la ciudad, se dibuja el borde de la zona cubierta. */
 export function mostrarCoberturaParcial() {
   const { indice } = estado.red;
   const paso = indice.celda_grados;

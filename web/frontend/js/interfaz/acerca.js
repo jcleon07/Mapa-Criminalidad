@@ -1,4 +1,3 @@
-// Diálogo «Acerca de los datos» (HU_14, RNF_03, RNF_04): fuente, cobertura, qué es R, vigencia y privacidad.
 import { estado, servicios } from '../estado.js';
 import { $, escapar } from './dom.js';
 import { decimal, mesLargo, numero, porcentaje, textoFranja } from './formato.js';
@@ -13,7 +12,7 @@ export function conectarAcerca() {
   }
   $('cerrar-acerca').addEventListener('click', () => acerca.close());
   acerca.addEventListener('click', (evento) => {
-    if (evento.target === acerca) acerca.close(); // clic en el fondo
+    if (evento.target === acerca) acerca.close();
   });
 }
 
@@ -22,7 +21,6 @@ const ORIGEN = {
   archivos: 'los archivos publicados con la página (respaldo: el servidor no respondió a tiempo o no usa la base)',
 };
 
-/** El origen puede cambiar durante la sesión (si la API deja de responder), por eso se lee al abrir. */
 function mostrarOrigen() {
   const origen = $('acerca-origen');
   if (origen) origen.textContent = ORIGEN[servicios.datos?.origen] ?? 'sin datos cargados';

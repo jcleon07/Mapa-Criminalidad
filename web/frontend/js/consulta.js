@@ -1,5 +1,3 @@
-// Flujo de una consulta: fijar origen y destino (HU_04, HU_09), calcular rutas (HU_06 a HU_08)
-// y recalcular el riesgo al cambiar el periodo (HU_13). Usa el dominio para calcular y la interfaz para mostrar.
 import { distancia } from './dominio/geo.js';
 import { calcularRiesgo } from './dominio/riesgo.js';
 import { ajustarPunto, calcularRuta, celdasDelCorredor, compararRutas, construirGrafo, pesosDeTramos } from './dominio/rutas.js';
@@ -13,7 +11,6 @@ import { elegirActivo, mostrarPuntos } from './interfaz/trayecto.js';
 
 const NOMBRE = { origen: 'origen', destino: 'destino' };
 
-/** Grafo de las celdas pedidas. Se guardan los 4 últimos para no reconstruirlos. */
 async function grafoPara(claves) {
   const llave = [...claves].sort().join('|');
   if (!estado.grafos.has(llave)) {
@@ -28,7 +25,6 @@ function registrarError(tipo) {
   servicios.registro.guardar({ periodo_desde: estado.periodo.desde, periodo_hasta: estado.periodo.hasta, franja: estado.franja, resultado: tipo });
 }
 
-/** Recalcula R con el periodo y la franja elegidos; el mapa y las rutas usan siempre el mismo (HU_13). */
 export function aplicarPeriodo() {
   const { config, sectores, hurtos, periodo, franja } = estado;
   estado.riesgo = calcularRiesgo(sectores, hurtos, { ...periodo, franja, percentilReferencia: config.percentil_referencia });
@@ -127,7 +123,6 @@ export async function calcular() {
   let corta = null;
   let alternativa = null;
   try {
-    // Se busca primero en un corredor entre los dos puntos y, si no hay camino, en uno más ancho.
     for (const ancho of [margen, margen * 3 + 1000]) {
       const grafo = await grafoPara(celdasDelCorredor(estado.red.indice, [origen, destino], ancho));
       if (turno !== estado.turno) {

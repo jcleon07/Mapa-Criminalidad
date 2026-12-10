@@ -1,8 +1,5 @@
-// Tema claro u oscuro y modo de entrada (puntero o teclado).
 import { $ } from './dom.js';
 
-// El script del <head> ya aplicó el tema antes de pintar; aquí se conecta el botón
-// y se sigue al sistema mientras la persona no haya elegido uno.
 const TEMA_GUARDADO = 'ruta-segura:tema';
 const sistemaOscuro = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -20,18 +17,15 @@ export function conectarTema() {
   $('boton-tema').addEventListener('click', () => {
     const tema = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro';
     aplicarTema(tema);
-    try { localStorage.setItem(TEMA_GUARDADO, tema); } catch { /* sin almacenamiento: dura hasta recargar */ }
+    try { localStorage.setItem(TEMA_GUARDADO, tema); } catch {}
   });
   sistemaOscuro.addEventListener('change', (evento) => {
     let guardado = null;
-    try { guardado = localStorage.getItem(TEMA_GUARDADO); } catch { /* sin almacenamiento */ }
+    try { guardado = localStorage.getItem(TEMA_GUARDADO); } catch {}
     if (!guardado) aplicarTema(evento.matches ? 'oscuro' : 'claro');
   });
 }
 
-// La cruz del centro y el anillo de foco del mapa son ayudas de teclado. Se recuerda si la última
-// interacción fue con puntero o con teclado para no mostrarlas tras un clic (RITE, ronda 1: con clic
-// derecho el navegador enfocaba el mapa y aparecía la cruz).
 export function seguirModoDeEntrada() {
   const raiz = document.documentElement;
   document.addEventListener('pointerdown', () => { raiz.dataset.entrada = 'puntero'; }, true);

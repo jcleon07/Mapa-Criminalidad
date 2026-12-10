@@ -1,10 +1,8 @@
-// Mensajes al usuario: guía de pasos, mensajes de error (HU_09) y aviso de carga.
 import { estado } from '../estado.js';
 import { $, escapar } from './dom.js';
 import { abrirPanel } from './panel.js';
 import { abrirSeccion } from './secciones.js';
 
-/** Mensaje de estado del panel. `paso` (1 o 2) muestra en qué paso va la persona. */
 export function guia(texto, paso = 0) {
   $('guia').innerHTML = paso ? `<span class="guia-paso">Paso ${paso} de 2</span> ${escapar(texto)}` : escapar(texto);
 }
@@ -15,7 +13,6 @@ export function actualizarGuia() {
   else if (!destino) guia('Toca el mapa o busca una dirección para fijar el destino (B).', 2);
 }
 
-/** Mensaje de error: qué pasó (titular) y qué hacer (acción). Sin titular, lo oculta. */
 export function mensaje(titular, accion) {
   const caja = $('mensaje');
   if (!titular) {
@@ -25,7 +22,7 @@ export function mensaje(titular, accion) {
   }
   caja.innerHTML = `<p><strong>${escapar(titular)}</strong>${escapar(accion)}</p>`;
   caja.hidden = false;
-  abrirSeccion('trayecto', true); // un error siempre queda a la vista
+  abrirSeccion('trayecto', true);
   abrirPanel(true);
 }
 

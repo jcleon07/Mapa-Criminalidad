@@ -1,6 +1,3 @@
-// Secciones plegables del panel (RITE, ronda 2).
-// Cada sección se pliega con su título. Plegada muestra un resumen de su estado, para que la
-// información siga a la vista sin ocupar espacio. La elección de la persona se recuerda.
 import { $ } from './dom.js';
 
 const SECCIONES_GUARDADAS = 'ruta-segura:secciones';
@@ -12,10 +9,10 @@ export function abrirSeccion(nombre, abierta, { guardar = false } = {}) {
   if (!seccion) return;
   seccion.dataset.abierto = String(abierta);
   seccion.querySelector('.bloque-boton').setAttribute('aria-expanded', String(abierta));
-  seccion.querySelector('.bloque-cuerpo').inert = !abierta; // plegada, el teclado no entra en ella
+  seccion.querySelector('.bloque-cuerpo').inert = !abierta;
   if (!guardar) return;
   seccionesGuardadas[nombre] = abierta;
-  try { localStorage.setItem(SECCIONES_GUARDADAS, JSON.stringify(seccionesGuardadas)); } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem(SECCIONES_GUARDADAS, JSON.stringify(seccionesGuardadas)); } catch {}
 }
 
 export function resumirSeccion(nombre, texto) {

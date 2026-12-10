@@ -1,4 +1,3 @@
-// Cómo se muestran números, distancias, tiempos, meses y riesgo en la interfaz (español de Colombia).
 import { etiquetaDeRiesgo } from '../dominio/riesgo.js';
 
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -16,7 +15,6 @@ export function textoFranja(franja) {
   return `${franja.nombre.toLowerCase()} (${franja.desde} a ${franja.hasta})`;
 }
 
-/** «2,1 veces el promedio · por encima del promedio» */
 export function riesgoEnPalabras(R) {
   if (!(R > 0)) return etiquetaDeRiesgo(R);
   const veces = R < 0.1 ? 'menos de 0,1 veces el promedio' : `${decimal.format(R)} veces el promedio`;

@@ -1,13 +1,7 @@
-// Carga de datos: configuración, sectores, totales de hurtos y celdas de la red peatonal.
-//
-// Los datos salen de la base (Supabase, tablas del modelo del Hito 2) a través de la API, con el
-// mismo formato que los archivos de frontend/datos/. Si la API no responde a tiempo (dormida, caída
-// o sin datos), se usan esos archivos, que publica el sitio estático: la web siempre puede calcular
-// rutas. Una vez que se cae a los archivos, el resto de la sesión los sigue usando.
 import { pedirConEspera } from './api.js';
 
-const ESPERA_BASE_MS = 4000;     // sectores, hurtos e índice de la red, al abrir la página
-const ESPERA_CELDAS_MS = 5000;   // celdas de un trayecto
+const ESPERA_BASE_MS = 4000;
+const ESPERA_CELDAS_MS = 5000;
 
 async function pedirJson(url) {
   const respuesta = await fetch(url, { cache: 'no-cache' });
@@ -15,17 +9,11 @@ async function pedirJson(url) {
   return respuesta.json();
 }
 
-/** Lee config.json sin las claves de comentario. */
 export async function cargarConfig() {
   const config = await pedirJson('config.json');
   return Object.fromEntries(Object.entries(config).filter(([clave]) => !clave.startsWith('_')));
 }
 
-/**
- * Decide de dónde salen los datos de esta sesión.
- * origen: 'supabase' (base de datos) o 'archivos' (frontend/datos/, ya sea por respaldo o porque la API
- * local los entrega desde archivos). Se envía con cada registro anónimo para medir RNF_01 por origen.
- */
 export class FuenteDeDatos {
   constructor(config, baseApi) {
     this.base = config?.datos_desde_api === false ? null : baseApi;
@@ -38,7 +26,6 @@ export class FuenteDeDatos {
     return Boolean(this.base);
   }
 
-  /** Deja de usar la API por el resto de la sesión. */
   usarArchivos() {
     this.base = null;
     this.origen = 'archivos';
@@ -54,7 +41,6 @@ export class FuenteDeDatos {
     return datos;
   }
 
-  /** Sectores catastrales y totales de hurtos por sector, mes y franja. */
   async cargarBase() {
     if (this.usaApi) {
       try {
@@ -71,7 +57,6 @@ export class FuenteDeDatos {
     return { sectores, hurtos };
   }
 
-  /** Índice de la red peatonal. */
   async cargarIndice() {
     if (this.usaApi) {
       try {
@@ -83,14 +68,13 @@ export class FuenteDeDatos {
     return pedirJson('datos/red/indice.json');
   }
 
-  /** Objeto {clave: celda} con las celdas pedidas; con la API, en una sola solicitud. */
   async traerCeldas(claves) {
     if (this.usaApi) {
       try {
         const celdas = await this.pedirApi('red/celdas', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ claves }),   // en el cuerpo: las celdas dicen por dónde va la ruta
+          body: JSON.stringify({ claves }),
         }, this.esperaCeldas);
         if (claves.every((clave) => celdas[clave])) return celdas;
         throw new Error('faltan celdas');
@@ -103,7 +87,6 @@ export class FuenteDeDatos {
   }
 }
 
-/** Red peatonal repartida en celdas que se cargan solo cuando una consulta las necesita. */
 export class Red {
   constructor(indice, fuente) {
     this.indice = indice;
@@ -115,7 +98,6 @@ export class Red {
     return new Red(await fuente.cargarIndice(), fuente);
   }
 
-  /** Celdas en el orden pedido. Las que no están en memoria se piden juntas. */
   celdas(claves) {
     const faltan = claves.filter((clave) => !this.cache.has(clave));
     if (faltan.length) {

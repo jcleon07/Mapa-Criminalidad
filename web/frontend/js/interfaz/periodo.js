@@ -1,4 +1,3 @@
-// Periodo y franja (HU_13): selectores de mes y año, franjas, valores por defecto y total de hurtos.
 import { franjaDeMinuto } from '../dominio/riesgo.js';
 import { estado, franjaActual } from '../estado.js';
 import { $, escapar } from './dom.js';
@@ -25,7 +24,6 @@ export function mostrarPeriodo() {
   for (const radio of document.querySelectorAll('input[name="franja"]')) radio.checked = radio.value === estado.franja;
 }
 
-/** Por defecto: los 12 meses más recientes de la base y la franja de la hora actual en Bogotá. */
 export function periodoPorDefecto() {
   const { meses } = estado.hurtos;
   const { config } = estado;
@@ -50,7 +48,6 @@ function leerPeriodo(cambiado) {
   mostrarPeriodo();
 }
 
-/** Conecta los selectores; `alCambiar` recalcula el riesgo con lo elegido. */
 export function conectarPeriodo(alCambiar) {
   for (const extremo of ['desde', 'hasta']) {
     for (const parte of ['mes', 'anio']) {
@@ -73,7 +70,6 @@ export function conectarPeriodo(alCambiar) {
   });
 }
 
-/** Total de hurtos del periodo, resumen de la sección y estado del botón «Restablecer». */
 export function mostrarResumenDelPeriodo() {
   const { periodo, franja, porDefecto } = estado;
   const { totalRegistrado, casosCiudad } = estado.riesgo;

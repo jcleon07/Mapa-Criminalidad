@@ -1,11 +1,3 @@
-// Punto de entrada de Ruta Segura Bogotá: carga los datos, crea los servicios y conecta la interfaz.
-//
-// Organización de js/ (cada módulo es independiente, RNF_09):
-//   dominio/    cálculos puros y probados: geometría, riesgo y rutas (no tocan la página)
-//   servicios/  comunicación: archivos de datos, API del backend y registro anónimo
-//   interfaz/   lo que se ve: mapa, panel, mensajes, periodo, resultado, leyenda, «Acerca de»
-//   estado.js   estado compartido;  consulta.js  flujo de una consulta;  app.js  arranque
-
 import { aplicarPeriodo, borrarPuntos, fijarPunto, invertirPuntos } from './consulta.js';
 import { IndiceDeSectores } from './dominio/geo.js';
 import { estado, servicios } from './estado.js';
@@ -68,7 +60,7 @@ async function iniciar() {
   servicios.limite = new LimiteDeConsultas(config.limite_solicitudes_por_minuto);
   servicios.datos = new FuenteDeDatos(config, baseDeLaApi(config));
   servicios.registro = new RegistroAnonimo(servicios.limite, baseDeLaApi(config), () => servicios.datos.origen);
-  servicios.registro.despertar(); // sin await: el servidor despierta mientras la persona usa el mapa
+  servicios.registro.despertar();
   servicios.mapa = new Mapa(L, $('mapa'), config, {
     alClic: (lat, lon) => fijarPunto(estado.activo, lat, lon),
     alFijarEnCentro: (tipo) => {
@@ -80,7 +72,7 @@ async function iniciar() {
   conectarLeyenda();
 
   try {
-    const base = await servicios.datos.cargarBase();   // de la base de datos, o de los archivos si la API no responde
+    const base = await servicios.datos.cargarBase();
     estado.sectores = base.sectores.sectores;
     estado.descarga = base.sectores;
     estado.hurtos = base.hurtos;

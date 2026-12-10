@@ -1,14 +1,11 @@
-// Geometría plana para la escala de una ciudad. Mismas constantes que scripts/comun.py.
-
 const LAT_REF = 4.65;
-export const KX = 111320 * Math.cos((LAT_REF * Math.PI) / 180); // metros por grado de longitud
-export const KY = 110574; // metros por grado de latitud
+export const KX = 111320 * Math.cos((LAT_REF * Math.PI) / 180);
+export const KY = 110574;
 
 export function distancia(lat1, lon1, lat2, lon2) {
   return Math.hypot((lon2 - lon1) * KX, (lat2 - lat1) * KY);
 }
 
-/** Largo en metros de una polilínea plana [lat, lon, lat, lon, ...]. */
 export function largoDeLinea(linea) {
   let total = 0;
   for (let i = 2; i < linea.length; i += 2) {
@@ -17,10 +14,6 @@ export function largoDeLinea(linea) {
   return total;
 }
 
-/**
- * Punto de la polilínea más cercano a (lat, lon).
- * Devuelve { dist, recorrido, lat, lon }: distancia al punto y metros desde el inicio de la línea.
- */
 export function puntoMasCercano(linea, lat, lon) {
   let mejor = { dist: Infinity, recorrido: 0, lat: linea[0], lon: linea[1] };
   let acumulado = 0;
@@ -48,7 +41,6 @@ export function puntoMasCercano(linea, lat, lon) {
   return mejor;
 }
 
-/** Trozo de la polilínea entre los metros `desde` y `hasta` (si desde > hasta, sale invertido). */
 export function cortarLinea(linea, desde, hasta) {
   if (desde > hasta) {
     const invertido = cortarLinea(linea, hasta, desde);
@@ -79,7 +71,6 @@ export function cortarLinea(linea, desde, hasta) {
   return salida;
 }
 
-/** ¿Está (lon, lat) dentro del anillo plano [lon, lat, lon, lat, ...]? */
 export function dentroDeAnillo(lon, lat, anillo) {
   let dentro = false;
   for (let i = 0, j = anillo.length - 2; i < anillo.length; j = i, i += 2) {
@@ -92,7 +83,6 @@ export function dentroDeAnillo(lon, lat, anillo) {
   return dentro;
 }
 
-/** ¿Está (lon, lat) dentro de alguno de los polígonos? (regla par-impar: los huecos quedan fuera) */
 export function dentroDePoligonos(lon, lat, poligonos) {
   for (const poligono of poligonos) {
     let cruces = false;
@@ -102,7 +92,6 @@ export function dentroDePoligonos(lon, lat, poligonos) {
   return false;
 }
 
-/** Índice en rejilla para saber en qué sector cae un punto. */
 export class IndiceDeSectores {
   constructor(sectores, paso = 0.005) {
     this.sectores = sectores;
@@ -132,7 +121,6 @@ export class IndiceDeSectores {
     });
   }
 
-  /** Posición del sector que contiene el punto, o -1 si está fuera del perímetro urbano. */
   sectorEn(lat, lon) {
     const candidatos = this.rejilla.get(Math.floor(lon / this.paso) + ',' + Math.floor(lat / this.paso));
     if (!candidatos) return -1;

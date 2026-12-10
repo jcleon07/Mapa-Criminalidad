@@ -1,4 +1,3 @@
-// Leyenda del mapa (HU_03): escala, fuente, periodo y franja.
 import { estado, franjaActual } from '../estado.js';
 import { $ } from './dom.js';
 import { decimal, mesCorto, textoFranja } from './formato.js';
@@ -13,7 +12,6 @@ export function conectarLeyenda() {
   if (window.matchMedia('(max-width: 860px)').matches) alternarLeyenda(false);
 }
 
-/** Espacio que ocupa la leyenda abierta sobre el mapa, para encuadrar las rutas sin taparlas. */
 export function espacioDeLaLeyenda() {
   if ($('leyenda-cuerpo').hidden) return {};
   const leyenda = $('leyenda').getBoundingClientRect();

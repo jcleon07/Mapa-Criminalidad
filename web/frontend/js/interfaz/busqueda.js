@@ -1,9 +1,3 @@
-// Búsqueda por dirección o lugar (HU_05) en la sección «Tu trayecto a pie».
-//
-// Reglas (docs/API.md, «Reglas para la pantalla»): se busca solo al confirmar (sin autocompletar); con
-// varias opciones la persona elige; al elegir, el punto se fija como si se hubiera tocado el mapa (HU_04:
-// se ajusta a la calle más cercana); si no hay resultado, se ofrece marcar el punto en el mapa; la
-// atribución de OpenStreetMap queda siempre a la vista.
 import { fijarPunto } from '../consulta.js';
 import { estado, servicios } from '../estado.js';
 import { baseDeLaApi } from '../servicios/api.js';
@@ -11,11 +5,11 @@ import { buscarDireccion, ErrorDeBusqueda } from '../servicios/direcciones.js';
 import { $, escapar } from './dom.js';
 
 const NOMBRE = { origen: 'origen', destino: 'destino' };
-const AVISO_DESPERTAR_MS = 3000;   // si tarda más, la API probablemente estaba dormida
+const AVISO_DESPERTAR_MS = 3000;
 
-let turno = 0;        // descarta respuestas de una búsqueda anterior
+let turno = 0;
 let resultados = [];
-let bloqueada = false; // el servidor pidió esperar antes de buscar otra vez (Retry-After)
+let bloqueada = false;
 
 function estadoDeBusqueda(texto, esError = false) {
   const caja = $('busqueda-estado');
@@ -41,7 +35,6 @@ function mostrarOpciones(lista) {
   caja.hidden = lista.length === 0;
 }
 
-/** Quita resultados y avisos de una búsqueda anterior. */
 export function limpiarBusqueda() {
   turno++;
   mostrarOpciones([]);
@@ -62,7 +55,6 @@ async function elegir(resultado) {
   servicios.mapa.irA(resultado.lat, resultado.lon);
   await fijarPunto(tipo, resultado.lat, resultado.lon);
   if (estado.puntos[tipo] === antes) {
-    // fijarPunto ya mostró por qué no se pudo (fuera del perímetro, sin calle cercana…).
     estadoDeBusqueda('');
     return;
   }

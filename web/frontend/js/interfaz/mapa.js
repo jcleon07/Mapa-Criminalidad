@@ -1,31 +1,21 @@
-// Mapa con Leaflet y teselas de OpenStreetMap (HU_01), halos de riesgo (HU_03),
-// marcadores de origen y destino (HU_04) y líneas de las rutas (HU_06).
-
 import { intensidad } from '../dominio/riesgo.js';
 
 const LEAFLET_LOCAL = 'vendor/leaflet/leaflet.js';
 const LEAFLET_CDN = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-// DESIGN.md: gris = secundario (la ruta más corta), verde = seguro (la de menor exposición).
-// Estos colores son el respaldo: el CSS (.ruta-*) los reemplaza según el tema claro u oscuro.
-// Las dos llevan un contorno negro para separarse de los halos de riesgo y del mapa claro.
 const COLOR_CORTA = '#8C857A';
 const COLOR_ALTERNATIVA = '#3FA66F';
-const CONTORNO = '#FFFFFF';   // halo claro que separa la ruta del mapa
+const CONTORNO = '#FFFFFF';
 const menosMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Rotación del mapa (RITE, ronda 1): plugin leaflet-rotate 0.2.8 (GPL-3.0), fijado por versión y con
-// verificación de integridad. Si no carga (sin internet), el mapa funciona igual pero sin girar.
 const ROTACION_CDN = [
   'https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js',
   'https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js',
 ];
 const ROTACION_INTEGRIDAD = 'sha384-MtIdllebpZyms2pw9K3YJl8BEqrKNQCdSFAySjeglab6z2PkeFdF4Lb9cDsnxQuG';
-const PASO_GIRO = 15;            // grados por clic en los botones de giro
-// Movimiento continuo con el teclado: mientras la tecla siga presionada el mapa se desplaza o gira
-// cada cuadro, acelerando de a poco, en lugar de saltar 120 px por pulsación.
-const PAN_INICIAL = 260;         // px/s al presionar la flecha
-const PAN_MAXIMO = 900;          // px/s tras ~1 s presionada
-const GIRO_POR_SEGUNDO = 75;     // grados/s con Q y E
+const PASO_GIRO = 15;
+const PAN_INICIAL = 260;
+const PAN_MAXIMO = 900;
+const GIRO_POR_SEGUNDO = 75;
 const FLECHAS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 const GIROS = { q: -1, e: 1 };
 
@@ -43,7 +33,6 @@ function cargarScript(src, integridad = null) {
   });
 }
 
-/** Carga Leaflet de la copia local y, si no está, del CDN. */
 export async function cargarLeaflet() {
   if (!window.L) {
     try {
@@ -55,13 +44,12 @@ export async function cargarLeaflet() {
   if (!window.L.Map.prototype.setBearing) {
     for (const src of ROTACION_CDN) {
       try {
-        // Si el CDN no responde en 5 s se sigue sin rotación, para no demorar la carga del mapa.
         await Promise.race([
           cargarScript(src, ROTACION_INTEGRIDAD),
           new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('tiempo agotado')), 5000)),
         ]);
         if (window.L.Map.prototype.setBearing) break;
-      } catch { /* se prueba el siguiente CDN */ }
+      } catch {}
     }
   }
   return window.L;
@@ -74,9 +62,6 @@ const aPares = (linea) => {
 };
 
 export class Mapa {
-  /**
-   * @param manejadores { alClic(lat, lon), alFijarEnCentro(tipo), alFallarTeselas() }
-   */
   constructor(L, contenedor, config, manejadores) {
     const opciones = config.mapa;
     this.L = L;
@@ -84,9 +69,9 @@ export class Mapa {
     this.mapa = L.map(contenedor, {
       rotate: this.puedeGirar,
       bearing: 0,
-      rotateControl: false,        // control propio, en español y accesible (ver controlDeGiro)
-      touchRotate: this.puedeGirar, // girar con dos dedos en pantallas táctiles
-      shiftKeyRotate: this.puedeGirar, // girar con Shift + rueda del ratón
+      rotateControl: false,
+      touchRotate: this.puedeGirar,
+      shiftKeyRotate: this.puedeGirar,
       center: opciones.centro,
       zoom: opciones.zoom,
       minZoom: opciones.zoom_minimo,
@@ -98,14 +83,12 @@ export class Mapa {
       zoomAnimation: !menosMovimiento(),
       fadeAnimation: !menosMovimiento(),
     });
-    // Botones de zoom con nombres en español (los de Leaflet vienen en inglés).
     L.control.zoom({ zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(this.mapa);
     this.mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
     const teselas = L.tileLayer(opciones.teselas, {
       maxZoom: opciones.zoom_maximo,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     }).addTo(this.mapa);
-    // En pantallas angostas la atribución se abrevia para no tapar el mapa; el detalle está en "Acerca de los datos".
     const angosta = window.matchMedia('(max-width: 480px)').matches;
     if (angosta) this.mapa.attributionControl.setPrefix(false);
     this.mapa.attributionControl.addAttribution(angosta ? 'UAECD' : 'Catastro Distrital (UAECD)');
@@ -116,9 +99,6 @@ export class Mapa {
       if (fallos === 8) manejadores.alFallarTeselas?.();
     });
 
-    // Orden de las capas: teselas < halos de riesgo < rutas < marcadores.
-    // Con rotación, las capas propias deben ir dentro del panel que gira; si no, quedarían quietas
-    // mientras giran las teselas y los marcadores.
     const panelQueGira = this.mapa._rotatePane || undefined;
     this.mapa.createPane('calor', panelQueGira).style.zIndex = 350;
     this.mapa.getPane('calor').style.pointerEvents = 'none';
@@ -132,7 +112,6 @@ export class Mapa {
     this.marcadores = {};
 
     this.mapa.on('click', (evento) => manejadores.alClic(evento.latlng.lat, evento.latlng.lng));
-    // Alternativa de teclado al clic: O y D fijan el origen y el destino en el centro del mapa.
     contenedor.addEventListener('keydown', (evento) => {
       if (evento.target !== contenedor || evento.ctrlKey || evento.metaKey || evento.altKey) return;
       const tecla = evento.key.toLowerCase();
@@ -147,10 +126,6 @@ export class Mapa {
     if (this.puedeGirar) this.controlDeGiro();
   }
 
-  /**
-   * Flechas (mover) y Q/E (girar) con movimiento continuo. Se escucha en fase de captura para que el
-   * manejador de teclado de Leaflet, que mueve el mapa a saltos, no reciba las flechas.
-   */
   conectarTecladoContinuo(contenedor) {
     this.teclas = new Set();
     this.animacion = null;
@@ -195,7 +170,6 @@ export class Mapa {
     this.animacion = requestAnimationFrame(paso);
   }
 
-  /** Botones bajo el zoom: girar a la izquierda, brújula (vuelve al norte) y girar a la derecha. */
   controlDeGiro() {
     const L = this.L;
     const mapa = this;
@@ -256,7 +230,6 @@ export class Mapa {
     return { lat: centro.lat, lon: centro.lng };
   }
 
-  /** Lleva el mapa a un punto si no está a la vista (por ejemplo, el resultado de una búsqueda). */
   irA(lat, lon) {
     if (this.mapa.getBounds().pad(-0.15).contains([lat, lon])) return;
     this.mapa.setView([lat, lon], Math.max(this.mapa.getZoom(), 15));
@@ -266,11 +239,6 @@ export class Mapa {
     this.mapa.invalidateSize();
   }
 
-  /**
-   * Pinta un halo rojo por sector. El halo cubre aproximadamente el área del sector en cualquier
-   * zoom (su radio está en metros) y su intensidad depende solo de R: a más R, más oscuro,
-   * más opaco y un poco más extendido.
-   */
   actualizarCalor(sectores, riesgo) {
     const L = this.L;
     if (!this.halos) {
@@ -321,11 +289,6 @@ export class Mapa {
     }
   }
 
-  /**
-   * Dibuja la ruta más corta (gris, discontinua, debajo) y, si aplica, la de menor exposición
-   * (verde, continua y más gruesa, siempre encima para que nunca se vea gris donde comparten calle).
-   * `libre` son los píxeles que hay que dejar despejados: { izquierda, arriba, derecha, abajo }.
-   */
   dibujarRutas(corta, alternativa, libre = {}) {
     const L = this.L;
     this.capaRutas.clearLayers();
@@ -351,7 +314,6 @@ export class Mapa {
     this.capaRutas.clearLayers();
   }
 
-  /** Marca con una línea punteada el borde de la zona que tiene red de calles cargada. */
   mostrarCobertura(segmentos) {
     this.L.polyline(segmentos, {
       renderer: this.pintorRutas, interactive: false, color: '#6B675F', weight: 2.5, opacity: 0.9, dashArray: '2 7', lineCap: 'round', className: 'ruta-cobertura',

@@ -1,14 +1,6 @@
-// Red peatonal y cálculo de rutas (HU_04, HU_06, HU_07, HU_08). Funciones puras, sin interfaz.
-//
-//   costo de un tramo:  costo(e) = ℓ(e) · (1 + α · R(e))
-//   riesgo de una ruta: R(P) = Σ ℓ(e) · R(e)
-//
-// La ruta más corta usa α = 0 y la alternativa de menor exposición usa el α por defecto.
-
 import { KX, KY, cortarLinea, distancia, puntoMasCercano } from './geo.js';
 import { riesgoDeTramo } from './riesgo.js';
 
-/** Celdas del índice de la red que tocan la caja de los puntos ampliada `margen` metros. */
 export function celdasDelCorredor(indice, puntos, margen) {
   const paso = indice.celda_grados;
   const lats = puntos.map((p) => p.lat);
@@ -27,10 +19,6 @@ export function celdasDelCorredor(indice, puntos, margen) {
   return claves;
 }
 
-/**
- * Borde exterior de la zona cubierta por las celdas de la red: lista de segmentos [[lat, lon], [lat, lon]].
- * Un lado de celda es borde si pertenece a una sola celda.
- */
 export function bordeDeCobertura(indice) {
   const paso = indice.celda_grados;
   const lados = new Map();
@@ -54,11 +42,6 @@ export function bordeDeCobertura(indice) {
   return segmentos;
 }
 
-/**
- * Une varias celdas de la red en un grafo. Cada celda trae sus nodos (numeración global
- * consecutiva a partir de `b`) y los tramos que salen de ellos; un tramo cuyo otro extremo
- * está en una celda que no se cargó se ignora.
- */
 export function construirGrafo(celdas) {
   const orden = [...celdas].sort((a, b) => a.b - b.b);
   const bases = orden.map((c) => c.b);
@@ -116,7 +99,6 @@ export function construirGrafo(celdas) {
     }
   });
 
-  // Lista de adyacencia compacta (los tramos se recorren en ambos sentidos).
   const m = eu.length;
   const inicio = new Int32Array(n + 1);
   for (let e = 0; e < m; e++) {
@@ -136,7 +118,6 @@ export function construirGrafo(celdas) {
   return { n, m, lat, lon, eu, ev, largo, sector, vecino, linea, inicio, destino, tramo };
 }
 
-/** R(e) y factor de costo (1 + α·R(e)) de cada tramo para los R del periodo y la franja elegidos (HU_02d). */
 export function pesosDeTramos(grafo, R, alfa) {
   const riesgo = new Float64Array(grafo.m);
   const factor = new Float64Array(grafo.m);
@@ -147,10 +128,6 @@ export function pesosDeTramos(grafo, R, alfa) {
   return { riesgo, factor };
 }
 
-/**
- * Ajusta un punto al tramo peatonal más cercano (HU_04).
- * Devuelve { tramo, recorrido, lat, lon, dist } o null si no hay un tramo a `maximo` metros o menos.
- */
 export function ajustarPunto(grafo, lat, lon, maximo) {
   let mejor = null;
   for (let e = 0; e < grafo.m; e++) {
@@ -212,11 +189,6 @@ class Monticulo {
   }
 }
 
-/**
- * Ruta de costo mínimo entre dos puntos ajustados a la red (algoritmo de Dijkstra).
- * `origen` y `destino` son resultados de ajustarPunto; `factor[e]` es el costo por metro del tramo
- * y `riesgo[e]` su R. Devuelve { linea, distancia, riesgo, costo, tramos } o null si no hay camino.
- */
 export function calcularRuta(grafo, origen, destino, factor, riesgo) {
   const { eu, ev, largo, inicio, tramo } = grafo;
   const eo = origen.tramo;
@@ -259,7 +231,6 @@ export function calcularRuta(grafo, origen, destino, factor, riesgo) {
   const costo = mejorFinal();
   if (!Number.isFinite(costo)) return null;
 
-  // Reconstrucción: lista de trozos { e, desde, hasta } en metros a lo largo de cada tramo.
   const trozos = [];
   if (costo === directo) {
     trozos.push({ e: eo, desde: origen.recorrido, hasta: destino.recorrido });
@@ -285,7 +256,7 @@ export function calcularRuta(grafo, origen, destino, factor, riesgo) {
     metros += tramoLargo;
     riesgoTotal += tramoLargo * riesgo[trozo.e];
     const puntos = cortarLinea(grafo.linea[trozo.e], trozo.desde, trozo.hasta);
-    const salto = linea.length ? 2 : 0; // no repetir el punto de unión
+    const salto = linea.length ? 2 : 0;
     for (let i = salto; i < puntos.length; i++) linea.push(puntos[i]);
   }
   return { linea, distancia: metros, riesgo: riesgoTotal, costo, tramos: trozos };
@@ -296,23 +267,16 @@ function mismaRuta(a, b) {
   return a.tramos.every((t, i) => t.e === b.tramos[i].e && t.desde === b.tramos[i].desde && t.hasta === b.tramos[i].hasta);
 }
 
-/**
- * Compara la ruta más corta con la alternativa (HU_07, HU_08).
- * estado: 'alternativa' (se muestran las dos), 'igual' (la más corta ya es la de menor exposición)
- * o 'excede' (la alternativa supera el tope de distancia extra y no se muestra).
- */
 export function compararRutas(corta, alternativa, tope) {
   const distanciaExtra = corta.distancia > 0 ? (alternativa.distancia - corta.distancia) / corta.distancia : 0;
   const sinRiesgo = corta.riesgo === 0;
   const riesgoEvitado = sinRiesgo ? null : (corta.riesgo - alternativa.riesgo) / corta.riesgo;
   let estado = 'alternativa';
-  // La alternativa nunca debe tener más riesgo que la más corta (HU_06, RNF_07): si no lo reduce, no es alternativa.
   if (mismaRuta(corta, alternativa) || alternativa.riesgo >= corta.riesgo) estado = 'igual';
   else if (distanciaExtra > tope) estado = 'excede';
   return { estado, distanciaExtra, riesgoEvitado, sinRiesgo };
 }
 
-/** Minutos de caminata a la velocidad peatonal del glosario. */
 export function minutosDeCaminata(metros, kmh) {
   return metros / ((kmh * 1000) / 60);
 }

@@ -1,4 +1,3 @@
-// Comparación de rutas (HU_06, HU_07, HU_08): tarjetas, avisos y dibujo en el mapa.
 import { minutosDeCaminata } from '../dominio/rutas.js';
 import { estado, franjaActual, servicios } from '../estado.js';
 import { $, escapar } from './dom.js';
@@ -15,7 +14,6 @@ export function borrarRutas() {
   $('leyenda-rutas').hidden = true;
 }
 
-/** `principal` es la única cifra grande de la comparación: el % de riesgo evitado (solo en la ruta de menor exposición). */
 function tarjeta(clase, nombre, ruta, extra = '', principal = null) {
   const kmh = estado.config.velocidad_peatonal_kmh;
   const medio = ruta.distancia > 0 ? ruta.riesgo / ruta.distancia : 0;
@@ -79,12 +77,11 @@ export function mostrarResultado() {
     : comparacion.estado === 'excede' ? 'Solo la ruta más corta'
       : comparacion.sinRiesgo ? 'Sin hurtos registrados' : 'La más corta ya es la de menor exposición');
   $('bloque-rutas').hidden = false;
-  abrirSeccion('rutas', true); // un resultado nuevo siempre se muestra
+  abrirSeccion('rutas', true);
   $('leyenda-rutas').hidden = false;
   $('leyenda-alternativa').hidden = !hayAlternativa;
   guia(resumen);
   abrirPanel(true);
-  // En pantallas angostas el panel abierto reduce el mapa: se espera a que tome su tamaño antes de encuadrar.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     mapa.redimensionar();
     mapa.dibujarRutas(corta, hayAlternativa ? alternativa : null, espacioDeLaLeyenda());
